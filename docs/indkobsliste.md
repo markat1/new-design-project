@@ -2,10 +2,12 @@
 
 En leverandørs linjer holdt op mod de åbne indkøbsordrer. Man ser linjerne igennem, vælger dem, der skal med, og frigiver dem til lagersystemet.
 
-Siden har to visninger af de samme linjer, og én knap skifter mellem dem:
+Siden har to visninger af de samme linjer, og én knap (Fuld tabel) skifter mellem dem:
 
 - **Delt**: en smal tabel til venstre og den valgte linjes detaljer til højre, med en skillelinje, der kan trækkes.
 - **Tabel**: alle kolonner i fuld bredde.
+
+Siden findes i to udseender med samme markup og funktion: det, der beskrives her, og et Fluent-præget, som er beskrevet i [indkobsliste-fluent.md](indkobsliste-fluent.md) (`?tema=2` i adressen).
 
 Det står som prototype i `SendChecklist/` (Blazor WASM, port 5179) på `/proto/indkob`. Den er ikke bygget ind i en rigtig side endnu. Alle data er opdigtede.
 
@@ -26,7 +28,7 @@ Otte filer, ingen pakker. De kan kopieres til et andet projekt, som de er:
 | `SendChecklist/Proto/Frigiv/FrigivKombi.razor` | Modalen, se [Frigivelsen](#frigivelsen) |
 | `SendChecklist/Proto/Frigiv/FrigivNotes.razor` | Advarslerne og fejlen i modalen |
 
-I samme mappe ligger fire fravalgte varianter (`FrigivKvittering`, `FrigivForlob`, `FrigivHold`, `FrigivBund`), og på siden ligger en vælger mellem dem (`css/proto-picker.css`, `picker` i scriptet, `?v=` i adressen). De hører til prototypen og skal ikke med.
+I samme mappe ligger fire fravalgte varianter (`FrigivKvittering`, `FrigivForlob`, `FrigivHold`, `FrigivBund`), som stadig kan nås med `?v=1` til `?v=4` i adressen. Dertil kommer `wwwroot/css/proto-fluent.css`, som giver siden Fluent-udseendet (se [indkobsliste-fluent.md](indkobsliste-fluent.md)), og oversigten (`Proto/IbLists.razor`, `css/proto-lists.css`, `css/proto-picker.css`, `/proto/indkobslister`), som stadig er under afprøvning og ikke er beskrevet.
 
 Det, de låner udefra, skal findes i det nye projekt:
 
@@ -51,8 +53,7 @@ Siden sætter selv fem farver oven i:
 
 ```
 ┌───────────────────────────────────────────────────────────────────────────────┐
-│ Indkøbsliste                                                  [▯ Delt visning] │
-│ 25 linjer · 8 klar · 17 uden åben ordre                                       │
+│ ← Indkøbslister / Test EDA advarsel 2 │ EDA AUTO…  [Alle 25│Klar 8│Uden åben ordre 17│Pris afviger 4 ┊ ▤ Fuld tabel] │
 ├──────────────────────────────────────────────┬────────────────────────────────┤
 │ ☐  LP│VARENR.│VARENAVN          │ANTAL stk.│STATUS │ LINJE 5 AF 25              │
 │ ☐  1  2204105 Pakningssæt, …          20      ○   │ Lejehus, 2/3-delt, venstre …   │
@@ -76,8 +77,8 @@ Siden sætter selv fem farver oven i:
 └───────────────────────────────────────────────────────────────────────────────┘
 ```
 
-- **Top**: titel, og under den en linje med tal: "25 linjer · 8 klar · 17 uden åben ordre". Knappen **Delt visning** står til højre.
-- **Bund**: "N af M linjer valgt", "Valgt for X EUR" og den ene primære knap, **Frigiv N linjer til lagersystem**, som åbner modalen i [Frigivelsen](#frigivelsen). Uden valgte linjer er den slået fra og hedder "Vælg linjer for at frigive". Efter frigivelsen står der "N linjer frigivet til lagersystemet", og fluebenene låses.
+- **Top**: én lav række (52px), der læses som en sti: **← Indkøbslister** tilbage til oversigten, en skråstreg, listens navn som titel, leverandøren i gråt, og én knaprække med filtrene og **Fuld tabel**. Se [Toplinjen og filteret](#toplinjen-og-filteret).
+- **Bund**: mens et filter er slået til, står "Viser 17 af 25 · Vis alle" forrest. Derefter "N af M linjer valgt", "Valgt for X EUR" og den ene primære knap, **Frigiv N linjer til lagersystem**, som åbner modalen i [Frigivelsen](#frigivelsen). Uden valgte linjer er den slået fra og hedder "Vælg linjer for at frigive". Efter frigivelsen står der "N linjer frigivet til lagersystemet", og fluebenene låses.
 
 ## Modellen
 
@@ -152,13 +153,143 @@ Fra oven:
 1. **Hoved**: "LINJE 5 AF 25" (12px versaler), varenavnet (20/28, 600, må brydes over flere linjer) og "Varenr. … · Lev. varenr. …".
 2. **Status-bjælke**: prikken, "Klar" eller "Ingen åben ordre" i fed, og grunden under: "Føres på ordre 61388", "Fordeles på 2 ordrer" eller "Linjens 20 stk. har ikke noget at blive ført på". Til højre en kontakt, **Med i frigivelsen**, som er det samme valg som fluebenet i tabellen.
 3. **Pris**: tre tal på række, Stykpris, Aftalepris og Forskel (22/28, 600). Forskel er grå med "Som aftalt" under, eller gul med beløbet for hele linjen: "−39,00 EUR for 60 stk.". Uden aftalepris: "Ingen" og "Ingen aftale at holde op imod". Nederst regnestykket: "60 stk. × 31,75" og linjens beløb.
-4. **Åbne ordrer**: én linje pr. ordre med antal, og "Udestående på varen i alt". Uden ordre: "Der er ingen åben ordre på varenummeret."
+4. **Åbne ordrer**: én række pr. ordre, som kan foldes ud, og til sidst "Udestående på varen i alt". Se [Åbne ordrer, der foldes ud](#åbne-ordrer-der-foldes-ud). Uden ordre: "Der er ingen åben ordre på varenummeret."
 
 Ruden er en container (`container-type: inline-size`). Er den **760px eller bredere**, står Pris og Åbne ordrer side om side (3fr / 2fr); ellers under hinanden. Indholdet stopper ved 1120px. De tre pristal bruger `repeat(auto-fit, minmax(118px, 1fr))` og falder selv til to pr. række, når ruden er smal.
 
-## Knappen Delt visning
+## Åbne ordrer, der foldes ud
 
-Én knap med `aria-pressed`. Trykket ind (blå, `--accent-soft`) betyder Delt; sluppet viser Tabel. Visningen ligger i adressen som `?vis=tabel`, så en genindlæsning beholder den. Fluebenene og den valgte linje bliver stående ved skift.
+```
+ÅBNE ORDRER
+›  Ordre 61207  2 linjer                         45 stk.
+────────────────────────────────────────────────────────
+⌄  Ordre 61388  8 linjer                         15 stk.
+   LP  VARENAVN                                   ANTAL
+ ┃ 5   Lejehus, 2/3-delt, venstre montering      15 stk.     ← linjen, detaljerne handler om
+   6   Lejehus, 2/3-delt, højre montering        32 stk.
+   9   Koblingsflange …  ikke med                20 stk.     ← uden flueben
+────────────────────────────────────────────────────────
+Udestående på varen i alt                        90 stk.
+```
+
+Hver ordre er én knap på 44px i hele kortets bredde. Lukket siger den de tre ting, man kom for: hvilken ordre, hvor mange linjer fra listen der går på den, og hvor meget af den valgte linje.
+
+| Del | Udseende |
+|---|---|
+| Pil | 16px ikon, grå (`--ink-3`), peger mod højre. Drejer 90° på 150 ms, når ordren åbnes. Bliver sort, når musen er over rækken |
+| "Ordre 61207" | 14px, vægt 500 |
+| "2 linjer" | 13px, vægt 400, grå (`--ink-3`), 8px efter ordrenummeret |
+| "45 stk." | Den valgte linjes antal på ordren. Vægt 500, helt til højre |
+| Streg | 1px (`--line`) mellem ordrerne |
+
+Under knappen foldes en tabel ud med **alle linjer fra listen, der går på ordren**: Lp (44px), Varenavn og Antal (84px, højrestillet).
+
+- Tabellen er 13px på grå flade (`--raised`) med 8px runding og 12px luft under. Overskrifterne er 11px versaler i grå; rækkerne har 5px luft over og under og en 1px streg imellem.
+- **Linjen, detaljerne handler om**, har hvid flade, vægt 500 og en 2px blå kant til venstre.
+- **Linjer uden flueben** står grå med "ikke med" i 12px efter navnet.
+- Lange varenavne afkortes med "…".
+
+Adfærd:
+
+- Alle ordrer er **lukkede fra start**, og flere kan være åbne på én gang.
+- Vælges en anden linje i tabellen til venstre, lukkes de igen.
+- Knappen har `aria-expanded`. Den lukkede tabel er skjult for øje, tastatur og skærmlæser (`visibility: hidden` og `inert`), ikke bare klemt sammen.
+- Højden åbner ved, at en grid-række går fra `0fr` til `1fr` på 200 ms. Der måles ingen højde i script. Med reduceret bevægelse skifter den med det samme.
+
+Markup:
+
+```html
+<ul class="ib-orders">
+  <li data-open>                       <!-- data-open kun når den er åben -->
+    <button class="ib-o-h" aria-expanded="true">
+      [pil] <span>Ordre 61388</span><span class="ib-o-n">8 linjer</span><b>15 stk.</b>
+    </button>
+    <div class="ib-o-body">            <!-- inert, når den er lukket -->
+      <div>
+        <table class="ib-o-t">
+          <caption class="ck-vh">Linjer fra listen på ordre 61388</caption>
+          <thead><tr><th>Lp</th><th>Varenavn</th><th class="ib-r">Antal</th></tr></thead>
+          <tbody>
+            <tr data-me data-on><td>5</td><td>Lejehus, …</td><td class="ib-r">15 stk.</td></tr>
+            <tr><td>9</td><td>Koblingsflange … <span class="ib-o-off">ikke med</span></td><td class="ib-r">20 stk.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </li>
+</ul>
+```
+
+Stilen står i `proto-indkob.css` fra `.ib-orders` til `.ib-o-off` (ca. 25 linjer).
+
+## Toplinjen og filteret
+
+```
+← Indkøbslister  /  Test EDA advarsel 2 │ EDA AUTOPARTS LTD.   [ Alle 25 │ Klar 8 │ Uden åben ordre 17 │ Pris afviger 4 ┊ ▤ Fuld tabel ]
+└ blå, link ┘   grå  └ titel, h1 ──────┘ └ grå ───────────┘   └ én grå flade med flade knapper ────────────────────────────┘
+```
+
+Rækken er 52px høj, pakket fra venstre, med 10px mellem delene.
+
+Venstre side læses som en sti, fordi siden *er* listen: man kom fra oversigten over lister, og man står i én af dem. Derfor er listens navn titlen, og leverandøren er en oplysning om den.
+
+| Del | Element | Udseende |
+|---|---|---|
+| Tilbage | `<a>` i en `<nav aria-label="Brødkrumme">` | Pil (16px ikon) og ordet "Indkøbslister". 13px, vægt 500, blå (`--accent`), ingen flade og ingen kant. 6px mellem pil og ord. Understreges og bliver mørkere blå (`--accent-2`), når musen er over. Klikfladen er udvidet til 44px høj. |
+| Skråstreg | `<span aria-hidden="true">/</span>` | 13px, grå (`--ink-3`), 10px luft på hver side |
+| Titel | `<h1>` | Listens navn. 16px på 24px linje, vægt 600, `letter-spacing: -0.01em`, sort (`--ink`) |
+| Leverandør | `<span>` | 13px, grå (`--ink-3`), med en 1px lodret streg (`--line`) og 10px luft foran |
+| Knaprække | `<div>` | Se nedenfor |
+
+Når der mangler plads:
+
+1. Knaprækken falder ned på sin egen linje (rækken har `flex-wrap: wrap`, 6px mellem linjerne). Det sker under ca. 1020px med de fire filtre og eksemplets navne, og toplinjen bliver så 75px.
+2. Først derefter afkortes leverandøren og til sidst titlen med "…" (`flex-shrink` 2 og 1; stien selv krymper ikke).
+3. Under 700px skjules leverandøren, og knapperne i rækken må selv ombryde.
+
+Markup, som den står i `IbProto.razor`:
+
+```html
+<header class="ib-top">
+  <nav class="ib-crumb" aria-label="Brødkrumme">
+    <a href="…oversigten…">[pil] Indkøbslister</a><span aria-hidden="true">/</span>
+  </nav>
+  <h1 class="ib-h" id="ib-h">Test EDA advarsel 2</h1>
+  <span class="ib-sup">EDA AUTOPARTS LTD.</span>
+  <div class="ib-strip">
+    <div class="ib-filt" role="group" aria-label="Vis linjer">
+      <button aria-pressed="true">Alle <b>25</b></button>
+      <button aria-pressed="false" data-t="ok">Klar <b>8</b></button>
+      <button aria-pressed="false" data-t="off">Uden åben ordre <b>17</b></button>
+      <button aria-pressed="false" data-t="warn">Pris afviger <b>4</b></button>
+    </div>
+    <span class="ib-strip-sep" aria-hidden="true"></span>
+    <button class="ib-strip-b" aria-pressed="false">[tabel-ikon] Fuld tabel</button>
+  </div>
+</header>
+```
+
+Stilen ligger samlet i `proto-indkob.css` fra `.ib-top` til lige før `.ib-bar` (ca. 30 linjer) plus tre linjer under `@media (hover: hover)` og fem under `@media (max-width: 700px)`. De to ikoner er `IcoBack` og `IcoFull` nederst i `IbProto.razor`.
+
+**Knaprækken** er én grå flade (`--raised`, 5px runding, 2px luft; knapperne indeni har 3px, altså 5 minus luften). Knapperne er 28px høje med en klikflade på 44px, 13px tekst, vægt 500, 12px luft i siderne. I hvile er de grå tekst (`--ink-2`) uden flade; den valgte får hvid flade (`--surface`), sort tekst og skyggen `0 0 0 1px rgb(0 0 0 / 0.06), 0 1px 2px rgb(0 0 0 / 0.08)`. Tallet står halvfedt efter ordet. Et tryk giver `scale(0.97)`. Knaprækken har ingen blå: fyldt blå er forbeholdt Frigiv i bunden.
+
+**Filtrene** vælger, hvilke linjer tabellen viser, ét ad gangen:
+
+| Knap | Viser | Tallets farve |
+|---|---|---|
+| Alle | alle linjer | sort |
+| Klar | linjer med åben ordre | grøn (`--tick`) |
+| Uden åben ordre | linjer uden åben ordre | rød (`--bad`), som rækkens prik |
+| Pris afviger | linjer, hvor stykprisen afviger fra aftaleprisen, eller hvor der ingen aftalepris er | gul (`--warn`) |
+
+- Et filter med 0 linjer vises ikke.
+- Valget ligger i adressen (`?f=klar`, `?f=uden`, `?f=pris`), så en genindlæsning beholder det, og et link kan sendes videre.
+- Fluebenene røres ikke af filteret. "N af M linjer valgt" og beløbet i bunden gælder altid hele listen.
+- Bliver den valgte linje filtreret væk, hopper detaljerne til første viste linje. `↑`/`↓`/`Home`/`End` går kun mellem de viste.
+- "Linje 5 af 25" i detaljerne tæller i hele listen, ikke i de viste.
+- Knapperne er en gruppe (`role="group"`, "Vis linjer") af knapper med `aria-pressed`.
+
+**Fuld tabel** står sidst i samme række bag en tynd lodret streg. Stregen er der, fordi knappen ikke er et femte filter: filtrene udelukker hinanden, mens Fuld tabel er til eller fra uanset filter. Siden åbner i Delt, så knappen tilbyder den anden visning: i hvile er den grå og detaljerne står fremme; trykket ind (hvid flade, `aria-pressed="true"`) er detaljerne lagt væk, og tabellen har hele bredden med alle kolonner. Et tryk mere bringer Delt tilbage. Visningen ligger i adressen som `?vis=tabel`. Fluebenene, filteret og den valgte linje bliver stående ved skift.
 
 ## Skillelinjen
 
@@ -245,6 +376,7 @@ Spørgsmål og kvittering ligger i samme gittercelle (`grid-area: 1 / 1`), så b
 | Hvad | Hvordan | Hvornår |
 | --- | --- | --- |
 | Flueben | Kassen farves på 120 ms; hakket tegnes på 180 ms med 60 ms forsinkelse (`stroke-dashoffset`) | Hver gang |
+| Ordre foldes ud | Pilen drejer 90° (150 ms), og linjerne åbner i højden (200 ms, `--ease-out`) | Klik på en ordre i detaljerne |
 | Skift til Delt | Detaljeruden glider 24px ind fra højre og toner frem, 320 ms | Kun efter tryk på knappen |
 | Skift til Tabel | De ekstra kolonner glider 8px ind fra venstre, 300 ms, forskudt 20 ms pr. kolonne | Kun efter tryk på knappen |
 | Ny linje valgt med mus | Detaljernes indhold toner ind og kommer 8px nedefra eller oppefra, alt efter om linjen ligger længere nede eller oppe, 200 ms | Kun ved klik |
@@ -278,6 +410,18 @@ Alt bruger `cubic-bezier(0.19, 1, 0.22, 1)` og flytter kun `transform` og `opaci
 
 - **Liste, Én ad gangen, Det der mangler**: tre andre retninger fra første runde. Delt blev valgt, fordi tabellen bevarer overblikket, mens detaljerne har plads til pris og ordrer.
 - **To knapper, Delt og Tabel, ved siden af hinanden**: erstattet af én knap, der trykkes ind.
+- **Toplinjen med tre indrammede kasser** (tilbageknap, tæller med bjælke, DATA-mærke): kasserne konkurrerede med leverandørens navn, og antallet stod to gange.
+- **Tallene som ren tekst** ("25 linjer · 8 klar · 17 uden åben ordre"), **som tre store tal til højre**, **som farvede piller** og **som en tofarvet fordelingsbjælke**: alle viste tallene, men ingen kunne bruges til noget. Som filterknapper gør de begge dele.
+- **Grøn streg langs toplinjens underkant**, der viste andelen af klare linjer: den stod uforklaret og gentog tallet "Klar".
+- **Brødkrumme på sin egen linje over navnet**: kostede en ekstra række (79px mod 52px). Stien står nu på samme række som titlen.
+- **Leverandøren som titel og listens navn i gråt bagefter**: det grå navn stod uforklaret. Siden er en liste, så listens navn er titlen.
+- **Tilbage som pil alene**, **som grå knap med kant**, **som lyseblå knap**, **som hvid knap med skygge** og **som sort knap**: pilen blev overset, og knapperne blev tungere end titlen. Blå tekst med pil er tydelig nok og vejer mindst.
+- **Navnene i to linjer**, **med små ord over ("Leverandør", "Liste")** og **listens navn i et gråt mærke**: fravalgt for stien, som forklarer forholdet uden ekstra ord.
+- **Ordrernes linjer altid foldet ud**: en ordre med otte linjer skubbede "Udestående" ud af syne.
+- **Én ordre åben ad gangen** (i rammer), **kun den valgte linje med "Vis 7 andre"** og **rullemenu til at vælge ordre**: alle skjulte noget, man ville se, eller kostede et klik for meget ved to ordrer. Fold ud lader én selv vælge.
+- **Runde hjørner på 7–9px** i toplinjen: ændret til 5px og 3px, så knapperne står mere firkantede.
+- **Knappen "Delt visning", trykket ind fra start**: en knap, der er valgt, når siden åbner, lignede et aktivt filter. Den er vendt om til "Fuld tabel", som er sluppet fra start.
+- **Delt visning som blå knap for sig selv til højre**, **som ikon alene** og **som kontakt**: den blå konkurrerede med Frigiv, ikonet alene krævede, at man kendte det, og kontakten ville være den anden på samme skærm. Nu står den fladt i knaprækken, vendt om til "Fuld tabel".
 - **Status som farvede piller med tekst**: 17 røde piller i træk overdøvede alt andet.
 - **Status som ikon og tekst i Delt**, og **ikonet foran varenavnet uden egen kolonne**: fravalgt for ikonet alene i en smal kolonne. Der er kun to statusser, rækken er farvet, og detaljerne skriver grunden ud.
 - **Lyserød baggrund på hele rækken som eneste signal** (den oprindelige tabel): nu er farven svagere og følges af ikonet.
@@ -295,6 +439,10 @@ Alt bruger `cubic-bezier(0.19, 1, 0.22, 1)` og flytter kun `transform` og `opaci
 ## Antagelser, der ikke er bekræftet
 
 - Fluebenet betyder "linjen sendes med", og linjer uden åben ordre må gerne vælges.
+- "Pris afviger" er mit tilvalg og ikke bestilt. Det tæller også linjer uden aftalepris med.
+- Leverandørens og listens navn er taget fra et skærmbillede af den rigtige side. At teksten efter "DATA" dér er listens navn, er et gæt.
+- Tabellen under hver ordre viser linjer fra *denne liste*. Skulle den vise ordrens egne linjer fra lagersystemet, findes de data ikke i prototypen.
+- Der er ingen "vælg alle viste": om filteret også skal kunne bruges til at sætte flueben, er ikke afgjort.
 - Stykprisen er i samme valuta som aftaleprisen.
 - "Udestående" er det samlede åbne antal på varen på tværs af ordrer.
 - Frigivelsen er en ventetid i prototypen (0,8 sekunder pr. ordre), ikke et kald. At lagersystemet svarer pr. ordre, er et gæt; svarer det kun én gang for det hele, er trinene pynt og bør erstattes af én spinner.

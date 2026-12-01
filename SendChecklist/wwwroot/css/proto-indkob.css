@@ -9,25 +9,46 @@
 .ib button, .ib label, .ib input { touch-action: manipulation; }
 
 /* ------------------------------------------------ frame: title, switch, bar */
-.ib-top { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px 24px; padding: 18px 24px 16px; border-bottom: 1px solid var(--line); }
-.ib-top-t { display: grid; gap: 2px; min-width: 0; }
-.ib-h { margin: 0; font-size: 20px; line-height: 28px; font-weight: 600; letter-spacing: -0.01em; }
-.ib-sub { margin: 0; font-size: 13px; line-height: 18px; color: var(--ink-3); }
+.ib-top { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; min-height: 52px; padding: 6px 24px; border-bottom: 1px solid var(--line); }
+/* The left of the bar reads as a path: the way back, a slash, then the list's
+   name as the title and its supplier in grey. The way back is blue text with
+   an arrow, no box, so the title stays the heaviest thing on the row. */
+.ib-crumb { flex: none; display: flex; align-items: center; gap: 10px; font-size: 13px; line-height: 20px; color: var(--ink-3); }
+.ib-crumb a { position: relative; display: inline-flex; align-items: center; gap: 6px; font-weight: 500; color: var(--accent); text-decoration: none; }
+.ib-crumb a::after { content: ""; position: absolute; inset: -12px -8px; }
+.ib-crumb a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 3px; }
+.ib-h { flex: 0 1 auto; min-width: 0; margin: 0; font-size: 16px; line-height: 24px; font-weight: 600; letter-spacing: -0.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ib-sup { flex: 0 2 auto; min-width: 0; margin-right: 6px; padding-left: 10px; border-left: 1px solid var(--line); font-size: 13px; line-height: 20px; color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-/* The view switch: one button. Pressed means the details stand beside the
-   table; let go, and the table takes the whole width with every column. */
-.ib-toggle {
-  display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 14px; border-radius: 10px;
-  border: 1px solid var(--line); background: var(--surface); font-weight: 500; color: var(--ink-2); cursor: pointer;
-  transition: 150ms ease; transition-property: background-color, border-color, color;
+/* One strip of flat buttons. The filters choose one at a time; Fuld tabel,
+   behind the divider, is on or off whatever the filter. Grey at rest, a white
+   face when chosen. No blue here: blue is kept for Frigiv in the bar below. */
+.ib-strip { flex: none; display: flex; align-items: center; padding: 2px; border-radius: 5px; background: var(--raised); }
+.ib-filt { display: flex; gap: 2px; }
+.ib-filt button, .ib-strip-b {
+  position: relative; display: inline-flex; align-items: baseline; gap: 6px; min-height: 28px; padding: 0 12px; border: 0; border-radius: 3px; background: none;
+  font-size: 13px; line-height: 28px; font-weight: 500; color: var(--ink-2); white-space: nowrap; cursor: pointer; transition: color 120ms ease;
 }
-.ib-toggle[aria-pressed="true"] { background: var(--accent-soft); border-color: color-mix(in oklch, var(--accent) 35%, transparent); color: var(--accent); }
-.ib-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.ib-toggle:active { transform: scale(0.97); }
+.ib-filt button::after, .ib-strip-b::after { content: ""; position: absolute; inset: -8px 0; }
+.ib-filt b { font-weight: 600; color: var(--ink); }
+.ib-filt [data-t="ok"] b { color: var(--tick); }
+.ib-filt [data-t="warn"] b { color: var(--warn); }
+.ib-filt [data-t="off"] b { color: var(--bad); }
+.ib-strip button[aria-pressed="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 0 0 1px rgb(0 0 0 / 0.06), 0 1px 2px rgb(0 0 0 / 0.08); }
+.ib-strip button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.ib-strip button:active { transform: scale(0.97); }
+.ib-strip-sep { width: 1px; height: 16px; margin: 0 6px; background: var(--line-2); }
+.ib-strip-b { align-items: center; gap: 7px; padding-left: 10px; }
 
 .ib-bar { display: flex; align-items: center; gap: 24px; padding: 14px 24px; padding-bottom: max(14px, env(safe-area-inset-bottom)); border-top: 1px solid var(--line); background: var(--surface); }
 .ib-prog-t { margin: 0; color: var(--ink-2); }
 .ib-prog-t b, .ib-total b { font-weight: 600; color: var(--ink); }
+/* The note while a filter is on. */
+.ib-shown { display: flex; align-items: baseline; gap: 5px; margin: 0; padding-right: 24px; border-right: 1px solid var(--line); color: var(--ink-2); }
+.ib-shown b { font-weight: 600; color: var(--ink); }
+.ib-shown button { position: relative; margin-left: 7px; padding: 0; border: 0; background: none; font-weight: 500; color: var(--accent); cursor: pointer; }
+.ib-shown button::after { content: ""; position: absolute; inset: -12px -8px; }
+.ib-shown button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 3px; }
 .ib-total { margin: 0 auto 0 0; padding-left: 24px; border-left: 1px solid var(--line); color: var(--ink-2); }
 .ib-total b { margin-left: 4px; }
 .ib-sent { display: flex; align-items: center; gap: 8px; margin: 0; min-height: 40px; font-weight: 500; color: var(--tick); }
@@ -36,6 +57,10 @@
   .ib-total { padding-left: 0; border-left: 0; }
   .ib-bar .ck-btn { width: 100%; }
   .ib-top { padding-inline: 16px; }
+  .ib-sup { display: none; }
+  .ib-strip { flex-wrap: wrap; max-width: 100%; }
+  .ib-filt { flex-wrap: wrap; }
+  .ib-shown { width: 100%; padding-right: 0; border-right: 0; }
 }
 
 /* ------------------------------------------------ the tick box */
@@ -151,8 +176,10 @@ button.ib-row-btn { cursor: pointer; }
   .ib-row:not([data-picked]):hover td { background: var(--raised); }
   .ib-row[data-dev]:not([data-picked]):hover td { background: oklch(0.965 0.035 85); }
   .ib-row[data-off]:not([data-picked]):hover td { background: oklch(0.967 0.024 25); }
-  .ib-toggle:hover { border-color: var(--line-2); color: var(--ink); }
-  .ib-toggle[aria-pressed="true"]:hover { color: var(--accent-2); border-color: color-mix(in oklch, var(--accent) 55%, transparent); }
+  .ib-o-h:hover .ib-o-chev { color: var(--ink); }
+  .ib-crumb a:hover { color: var(--accent-2); text-decoration: underline; text-underline-offset: 2px; }
+  .ib-strip button[aria-pressed="false"]:hover { color: var(--ink); }
+  .ib-shown button:hover { text-decoration: underline; text-underline-offset: 2px; }
   .ib-splitter:hover::before { background: var(--accent); }
   .ib-grip:hover::before { top: 0; bottom: 0; background: var(--accent); }
 }
@@ -204,9 +231,34 @@ button.ib-row-btn { cursor: pointer; }
 .ib-line-sum, .ib-out { display: flex; justify-content: space-between; gap: 16px; margin: 0; padding-top: 12px; border-top: 1px solid var(--line); color: var(--ink-2); }
 .ib-line-sum b, .ib-out b { font-weight: 600; color: var(--ink); white-space: nowrap; }
 .ib-orders { list-style: none; margin: 0; padding: 0; display: grid; }
-.ib-orders li { display: flex; justify-content: space-between; gap: 16px; padding: 8px 0; border-top: 1px solid var(--line); }
-.ib-orders li:first-child { border-top: 0; padding-top: 0; }
-.ib-orders b { font-weight: 500; }
+.ib-orders li { border-top: 1px solid var(--line); }
+.ib-orders li:first-child { border-top: 0; }
+/* Each order is a button that folds its lines out. Closed, it says the three
+   things one came for: which order, how many lines, how much of this line. */
+.ib-o-h { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; padding: 0; border: 0; background: none; font: inherit; color: var(--ink); text-align: left; cursor: pointer; }
+.ib-o-h > span { font-weight: 500; }
+.ib-o-h > .ib-o-n { font-size: 13px; font-weight: 400; color: var(--ink-3); }
+.ib-o-h > b { margin-left: auto; font-weight: 500; }
+.ib-o-h:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+.ib-o-chev { flex: none; color: var(--ink-3); transition: transform 150ms var(--ease-out); }
+.ib-o-h[aria-expanded="true"] > .ib-o-chev { transform: rotate(90deg); }
+/* The height opens as a grid row from 0fr to 1fr, so no height is measured.
+   Closed, the lines are hidden from the eye, the keyboard and screen readers. */
+.ib-o-body { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 200ms var(--ease-out); }
+.ib-o-body > div { min-height: 0; overflow: hidden; visibility: hidden; transition: visibility 0s 200ms; }
+[data-open] > .ib-o-body { grid-template-rows: 1fr; }
+[data-open] > .ib-o-body > div { visibility: visible; transition-delay: 0s; }
+/* Under each order: the lines from this list that go on it. The line the
+   details are about stands out; lines that are not ticked stand back. */
+.ib-o-t { width: 100%; margin: 0 0 12px; table-layout: fixed; border-collapse: separate; border-spacing: 0; border-radius: 8px; background: var(--raised); font-size: 13px; line-height: 18px; overflow: hidden; }
+.ib-o-t th { padding: 6px 10px 4px; text-align: left; font-size: 11px; line-height: 16px; font-weight: 500; letter-spacing: 0.04em; text-transform: uppercase; color: var(--ink-3); }
+.ib-o-t td { padding: 5px 10px; border-top: 1px solid var(--line); color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ib-o-t th:first-child { width: 44px; } .ib-o-t th:last-child { width: 84px; }
+.ib-o-t .ib-r { text-align: right; }
+.ib-o-t tr[data-me] td { background: var(--surface); color: var(--ink); font-weight: 500; }
+.ib-o-t tr[data-me] td:first-child { box-shadow: inset 2px 0 0 var(--accent); }
+.ib-o-t tr:not([data-on]) td { color: var(--ink-3); }
+.ib-o-off { margin-left: 6px; font-size: 12px; font-weight: 400; color: var(--ink-3); }
 .ib-empty { margin: 0; color: var(--ink-2); }
 @media (max-width: 900px) {
   .ib-split[data-view="delt"] { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 2fr) minmax(0, 3fr); }
@@ -428,6 +480,7 @@ button.ib-row-btn { cursor: pointer; }
 @keyframes ib-row-ok { 0%, 25% { background-color: oklch(0.9 0.08 155); } }
 
 @media (prefers-reduced-motion: reduce) {
+  .ib-strip button, .ib-o-chev, .ib-o-body, .ib-o-body > div { transition: none; }
   .ib-fl-mark::after { animation-duration: 1400ms; }
   [data-s="ok"] .ib-fl-mark { animation: none; }
   .ib-hold[data-holding] { transform: none; }

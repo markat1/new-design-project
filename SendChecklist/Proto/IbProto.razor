@@ -11,10 +11,10 @@
    (every column, as the present table). Throwaway: delete the Proto folder,
    css/proto-indkob.css and js/proto-indkob.js when it is built in. Nothing
    else refers to them. *@
-<link rel="stylesheet" href="css/proto-indkob.css" />
-<link rel="stylesheet" href="css/proto-picker.css" />
+<link rel="stylesheet" href="css/proto-indkob.css?v=1796164026" />
+<link rel="stylesheet" href="css/proto-fluent.css?v=1796164026" />
 @{
-    int total = Ib.Lines.Length, n = on.Count, noOrder = Ib.Lines.Count(l => !l.Ready);
+    int total = Ib.Lines.Length, n = on.Count, noOrder = Ib.Lines.Count(l => !l.Ready), dev = Ib.Lines.Count(Off);
     var split = Vis != "tabel";
     var chosen = Ib.Lines.Where(l => on.Contains(l.Lp)).ToList();
     var sum = chosen.Sum(l => l.Amount);
@@ -29,14 +29,28 @@
     var v = Variant;
     var nth = 0;
 }
-<div class="ck-root v2 v2-solo ib" data-anim="@moved" data-flash="@(v == 4 && sent)">
+<div class="ck-root v2 v2-solo ib" data-tema="@(Tema == 2 ? "fluent" : null)" data-anim="@moved" data-flash="@(v == 4 && sent)">
     <section class="v2-main" aria-labelledby="ib-h">
+        @* One low row. It reads as a path: back to the lists, then this
+           list's name as the title, its supplier in grey, and one strip of
+           buttons. The filters say which lines the table shows; the last
+           button, behind its own divider, puts the details away. *@
         <header class="ib-top">
-            <div class="ib-top-t">
-                <h1 class="ib-h" id="ib-h">@Ib.Title</h1>
-                <p class="ib-sub num">@total linjer · @(total - noOrder) klar · @noOrder uden åben ordre</p>
+            <nav class="ib-crumb" aria-label="Brødkrumme"><a href="proto/indkobslister">@IcoBack Indkøbslister</a><span aria-hidden="true">/</span></nav>
+            <h1 class="ib-h" id="ib-h">@Ib.List</h1>
+            <span class="ib-sup">@Ib.Supplier</span>
+            <div class="ib-strip num">
+                <div class="ib-filt" role="group" aria-label="Vis linjer">
+                    @Filt(null, "Alle", total, null)
+                    @Filt("klar", "Klar", total - noOrder, "ok")
+                    @if (noOrder > 0) { @Filt("uden", "Uden åben ordre", noOrder, "off") }
+                    @if (dev > 0) { @Filt("pris", "Pris afviger", dev, "warn") }
+                </div>
+                <span class="ib-strip-sep" aria-hidden="true"></span>
+                @* Delt is how the page opens, so the button offers the other view:
+                   pressed in, the details are put away and the table has the width. *@
+                <button type="button" class="ib-strip-b" aria-pressed="@(split ? "false" : "true")" @onclick="@(() => Show(split ? "tabel" : null))">@IcoFull Fuld tabel</button>
             </div>
-            <button type="button" class="ib-toggle" aria-pressed="@(split ? "true" : "false")" @onclick="@(() => Show(split ? "tabel" : null))">@IcoSplit Delt visning</button>
         </header>
         <div class="ib-split" data-view="@(split ? "delt" : "tabel")" @ref="splitEl">
             <div class="ib-scroll">
@@ -66,7 +80,7 @@
                         </tr>
                     </thead>
                     <tbody>
-                        @foreach (var l in Ib.Lines)
+                        @foreach (var l in Shown)
                         {
                             var line = l;
                             var isOn = on.Contains(line.Lp);
@@ -184,12 +198,7 @@
                                 <h3 class="ib-card-h">Åbne ordrer</h3>
                                 @if (p.Ready)
                                 {
-                                    <ul class="ib-orders">
-                                        @foreach (var o in p.Orders)
-                                        {
-                                            <li><span class="num">Ordre @o.No</span><b class="num">@o.Qty @Ib.Unit</b></li>
-                                        }
-                                    </ul>
+                                    @OrdersList(p)
                                     <p class="ib-out num"><span>Udestående på varen i alt</span><b>@p.Outstanding @Ib.Unit</b></p>
                                 }
                                 else
@@ -203,6 +212,11 @@
             }
         </div>
         <footer class="ib-bar">
+            @* While a filter is on, say that the table is narrowed, and offer the way back. *@
+            @if (Only is not null)
+            {
+                <p class="ib-shown num">Viser <b>@Shown.Length</b> af @total <button type="button" @onclick="() => Narrow(null)">Vis alle</button></p>
+            }
             <p class="ib-prog-t num"><b>@n</b> af @total linjer valgt</p>
             <p class="ib-total num">Valgt for <b>@Ib.Kr(sum) @Ib.Cur</b></p>
             @* PROTO frigiv: variant 4 has no modal and lives here in the bar. *@
@@ -229,18 +243,6 @@
         case 3: <FrigivHold @key="mount" @ref="dlg" B="batch" OnDone="() => sent = true" AutoOpen="auto" /> break;
     }
 
-    @* PROTO frigiv: the picker between the four. Harness chrome, not design. *@
-    <nav class="proto-picker" data-position="top" aria-label="Prototype variants" @ref="pickerEl">
-        <span class="proto-picker-highlight" aria-hidden="true"></span>
-        @for (var i = 1; i <= Names.Length; i++)
-        {
-            var k = i;
-            <button type="button" class="proto-picker-item" data-active="@(k == v)" aria-current="@(k == v ? "true" : null)" @onclick="() => Go(k)">@Names[k - 1]</button>
-        }
-        <span class="proto-picker-divider" aria-hidden="true"></span>
-        <button type="button" class="proto-picker-item proto-picker-replay" aria-label="Replay animation (R)" @onclick="Replay">↻</button>
-    </nav>
-
 </div>
 
 @code {
@@ -257,25 +259,64 @@
     // switch mounts the variant afresh and undoes the release, so each can
     // be tried again; if one was open, the next opens in its place.
     [SupplyParameterFromQuery(Name = "v")] public int? V { get; set; }
-    private static readonly string[] Names = ["Kvittering", "Forløb", "Hold", "I bunden", "Kombineret"];
-    private int Variant => Math.Clamp(V ?? 1, 1, Names.Length);
-    private FrigivBase? dlg;
-    private ElementReference pickerEl;
-    private DotNetObjectReference<IbProto>? self;
-    private int mount, movedFor;
-    private bool auto;
+    // The release is settled on Kombineret (5); the rejected four are still reachable by ?v=.
+    private int Variant => Math.Clamp(V ?? 5, 1, 5);
+    // The two looks of the page: as built (1) or in the Fluent manner (2) (?tema=2).
+    // Same markup; css/proto-fluent.css alone differs. See docs/indkobsliste-fluent.md.
+    [SupplyParameterFromQuery(Name = "tema")] public int? Tq { get; set; }
+    private int Tema => Math.Clamp(Tq ?? 1, 1, 2);
 
-    [JSInvokable] public void Go(int i)
+    // The orders in the details fold out. Which are open is kept per line:
+    // a new line starts with all of them closed.
+    private readonly HashSet<int> openOrd = [];
+    private int ordFor;
+
+    private static readonly MarkupString IcoChev = new("""<svg class="ib-o-chev" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5"/></svg>""");
+
+    // The lines from this list that go on an order. The line the details are
+    // about stands out; lines that are not ticked stand back.
+    private RenderFragment LinesTable(Line p, Order o, IEnumerable<Line> rows) => __builder =>
     {
-        if (i < 1 || i > Names.Length || i == Variant) return;
-        auto = dlg?.IsOpen == true;
-        sent = false; mount++;
-        Nav.NavigateTo(Nav.GetUriWithQueryParameter("v", i), replace: true);
-    }
+        <table class="ib-o-t num">
+            <caption class="ck-vh">Linjer fra listen på ordre @o.No</caption>
+            <thead><tr><th scope="col">Lp</th><th scope="col">Varenavn</th><th scope="col" class="ib-r">Antal</th></tr></thead>
+            <tbody>
+                @foreach (var l in rows)
+                {
+                    var isOn = on.Contains(l.Lp);
+                    <tr @key="l.Lp" data-me="@(l.Lp == p.Lp)" data-on="@isOn">
+                        <td>@l.Lp</td>
+                        <td>@NameOf(l)@if (!isOn) { <span class="ib-o-off">ikke med</span> }</td>
+                        <td class="ib-r">@l.Orders.First(x => x.No == o.No).Qty @Ib.Unit</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    };
 
-    [JSInvokable] public void Step(int by) => Go((Variant - 1 + by + Names.Length) % Names.Length + 1);
+    // Each order is a button: its number, how many lines from this list go on
+    // it, and how much of this line. Pressed, the lines open under it.
+    private RenderFragment OrdersList(Line p) => __builder =>
+    {
+        if (ordFor != p.Lp) { ordFor = p.Lp; openOrd.Clear(); }
+        <ul class="ib-orders">
+            @foreach (var o in p.Orders)
+            {
+                var rows = Ib.Lines.Where(l => l.Orders.Any(x => x.No == o.No)).ToList();
+                var open = openOrd.Contains(o.No);
+                <li @key="o.No" data-open="@open">
+                    <button type="button" class="ib-o-h" aria-expanded="@(open ? "true" : "false")" @onclick="() => { if (!openOrd.Remove(o.No)) openOrd.Add(o.No); }">
+                        @IcoChev <span class="num">Ordre @o.No</span><span class="ib-o-n num">@rows.Count @(rows.Count == 1 ? "linje" : "linjer")</span><b class="num">@o.Qty @Ib.Unit</b>
+                    </button>
+                    <div class="ib-o-body" inert="@(!open)"><div>@LinesTable(p, o, rows)</div></div>
+                </li>
+            }
+        </ul>
+    };
+    private FrigivBase? dlg;
+    private readonly int mount = 0;
+    private readonly bool auto = false;
 
-    [JSInvokable] public void Replay() { sent = false; auto = true; mount++; StateHasChanged(); }
     private ElementReference splitEl, handle, tableEl;
     private string? colsFor;
     private IJSObjectReference? js;
@@ -286,8 +327,6 @@
     {
         var view = Vis == "tabel" ? "tabel" : "delt";
         js ??= await JS.InvokeAsync<IJSObjectReference>("import", "./js/proto-indkob.js");
-        if (firstRender) { self = DotNetObjectReference.Create(this); await js.InvokeVoidAsync("picker", pickerEl, self); }
-        if (movedFor != Variant) { movedFor = Variant; await js.InvokeVoidAsync("pickerMove", pickerEl); }
         // Each view remembers its own column widths.
         if (view != colsFor) { colsFor = view; await js.InvokeVoidAsync("cols", tableEl, view); }
         if (view == "tabel") { attached = false; return; }
@@ -300,10 +339,16 @@
     {
         try { if (js is not null) { await js.InvokeVoidAsync("detach"); await js.DisposeAsync(); } }
         catch (JSDisconnectedException) { }
-        self?.Dispose();
     }
 
-    private static readonly MarkupString IcoSplit = new("""<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><rect x="1.75" y="2.75" width="12.5" height="10.5" rx="2"/><path d="M9.5 2.75v10.5"/></svg>""");
+    private static readonly MarkupString IcoFull = new("""<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><rect x="1.75" y="2.75" width="12.5" height="10.5" rx="2"/><path d="M1.75 6.5h12.5M1.75 9.75h12.5"/></svg>""");
+    private static readonly MarkupString IcoBack = new("""<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3.5 2.5 8 7 12.5M3 8h10.5"/></svg>""");
+
+    // A filter button: the word, then its count in the colour the table uses for it.
+    private RenderFragment Filt(string? key, string word, int count, string? tone) => __builder =>
+    {
+        <button type="button" data-t="@tone" aria-pressed="@(Only == key ? "true" : "false")" @onclick="() => Narrow(key)">@word <b>@count</b></button>
+    };
 
     /// The draggable line at a heading's right edge. `self` sizes the heading
     /// it sits in; otherwise the column after it.
@@ -349,20 +394,43 @@
         if (!on.Remove(lp)) on.Add(lp);
     }
 
+    // The filter: the counts in the bar narrow the table. The choice lives in
+    // the address (?f=uden), so a reload keeps it. The ticks are untouched.
+    [SupplyParameterFromQuery(Name = "f")] public string? F { get; set; }
+    private string? Only => F is "klar" or "uden" or "pris" ? F : null;
+    private static bool Off(Line l) => l.Deviates || l.Agreed is null;
+    private Line[] Shown => Only switch
+    {
+        "klar" => [.. Ib.Lines.Where(l => l.Ready)],
+        "uden" => [.. Ib.Lines.Where(l => !l.Ready)],
+        "pris" => [.. Ib.Lines.Where(Off)],
+        _ => Ib.Lines,
+    };
+
+    private void Narrow(string? key) => Nav.NavigateTo(Nav.GetUriWithQueryParameter("f", key), replace: true);
+
+    // The details follow: a line that is filtered away cannot stay chosen.
+    protected override void OnParametersSet()
+    {
+        var shown = Shown;
+        if (shown.Length > 0 && !shown.Contains(picked)) { swap = null; picked = shown[0]; }
+    }
+
     private async Task Move(KeyboardEventArgs k, Line from)
     {
-        var i = Array.IndexOf(Ib.Lines, from);
+        var lines = Shown;
+        var i = Array.IndexOf(lines, from);
         var next = k.Key switch
         {
-            "ArrowDown" => Math.Min(i + 1, Ib.Lines.Length - 1),
+            "ArrowDown" => Math.Min(i + 1, lines.Length - 1),
             "ArrowUp" => Math.Max(i - 1, 0),
             "Home" => 0,
-            "End" => Ib.Lines.Length - 1,
+            "End" => lines.Length - 1,
             _ => -1,
         };
         if (next < 0 || next == i) return;
         swap = null;
-        picked = Ib.Lines[next];
+        picked = lines[next];
         await refs[picked.Lp].FocusAsync();
     }
 }

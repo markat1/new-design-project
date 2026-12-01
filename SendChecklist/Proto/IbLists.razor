@@ -1,0 +1,273 @@
+@page "/proto/indkobslister"
+@implements IAsyncDisposable
+@inject NavigationManager Nav
+@inject IJSRuntime JS
+
+@* PROTO lister: the overview of purchase lists. 1 is the page as it stands
+   today; 2 and 3 fill the width and group by status or supplier (?g=lev). Throwaway: this file and
+   css/proto-lists.css go when one is chosen. *@
+<link rel="stylesheet" href="css/proto-indkob.css?v=1796159968" />
+<link rel="stylesheet" href="css/proto-picker.css" />
+<link rel="stylesheet" href="css/proto-lists.css?v=1796159968" />
+@{
+    var all = desc ? rows.OrderByDescending(r => r.Made).ThenBy(r => r.Sup).ToList() : rows.OrderBy(r => r.Made).ThenBy(r => r.Sup).ToList();
+    var open = all.Count(r => r.Done < r.Total);
+    var bySup = G == "lev";
+    // The same rows, cut two ways: by what is left to do, or by supplier.
+    List<(string Title, string Meta, List<L> Rows)> groups = bySup
+        ? all.GroupBy(r => r.Sup).OrderBy(g => g.Key).Select(g =>
+          {
+              var left = g.Count(r => r.Done < r.Total);
+              return (g.Key, left == 0 ? "Alt frigivet" : $"{left} af {g.Count()} mangler frigivelse", g.ToList());
+          }).ToList()
+        : new[] { false, true }.Select(d => (d ? "Frigivet" : "Mangler frigivelse", "",
+              all.Where(r => (r.Done >= r.Total) == d).OrderByDescending(r => r.Done > 0 && !d).ToList()))
+          .Where(g => g.Item3.Count > 0).Select(g => (g.Item1, g.Item3.Count.ToString(), g.Item3)).ToList();
+}
+<div class="ck-root v2 v2-solo ib pl" data-o="@O">
+    <main class="pl-page">
+        <header class="pl-top">
+            @if (O == 1)
+            {
+                <h1 class="pl-h">Indkøbslister</h1>
+                <a class="ck-btn ck-ghost ck-small" href="upload">Upload en liste</a>
+            }
+            else
+            {
+                <div class="pl-top-t">
+                    <h1 class="pl-h">Indkøbslister</h1>
+                    <p class="pl-sub num">@all.Count lister · @open mangler frigivelse</p>
+                </div>
+                <div class="pl-seg" role="group" aria-label="Gruppér efter">
+                    <span class="pl-seg-l" aria-hidden="true">Gruppér efter</span>
+                    <button type="button" aria-pressed="@(bySup ? "false" : "true")" @onclick="@(() => Group(null))">Status</button>
+                    <button type="button" aria-pressed="@(bySup ? "true" : "false")" @onclick="@(() => Group("lev"))">Leverandør</button>
+                </div>
+                <a class="ck-btn ck-primary" href="upload">Upload en liste</a>
+            }
+        </header>
+
+        @switch (O)
+        {
+            case 2:
+                <table class="pl-t pl-gt" data-g="@(bySup ? "lev" : "status")">
+                    <thead>
+                        <tr>
+                            <th scope="col" class="pl-c-name">Liste</th>
+                            @if (!bySup) { <th scope="col" class="pl-c-sup">Leverandør</th> }
+                            <th scope="col" class="pl-c-st">Frigivelse</th>
+                            <th scope="col" class="pl-c-rec">Modtagerliste</th>
+                            <th scope="col" aria-hidden="true"></th>
+                            <th scope="col" class="pl-c-date" aria-sort="@(desc ? "descending" : "ascending")">@SortBtn</th>
+                            <th scope="col" class="pl-c-act"><span class="ck-vh">Slet</span></th>
+                        </tr>
+                    </thead>
+                    @foreach (var g in groups)
+                    {
+                        <tbody @key="g.Title">
+                            <tr class="pl-gh"><th scope="colgroup" colspan="@(bySup ? 6 : 7)">@g.Title <span class="num">@g.Meta</span></th></tr>
+                            @foreach (var r in g.Rows)
+                            {
+                                <tr @key="r">
+                                    <td class="pl-name">@Link(r)<span class="pl-from">@r.From</span></td>
+                                    @if (!bySup) { <td class="pl-sup">@r.Sup</td> }
+                                    <td class="pl-c-st">@State(r)</td>
+                                    <td class="pl-c-rec num">@Rec(r)</td>
+                                    <td></td>
+                                    <td class="pl-c-date num">@When(r.Made)</td>
+                                    <td class="pl-c-act">@Del(r)</td>
+                                </tr>
+                            }
+                        </tbody>
+                    }
+                </table>
+                break;
+            case 3:
+                <div class="pl-wrap pl-queue">
+                    @foreach (var g in groups)
+                    {
+                        <section class="pl-q" @key="g.Title" aria-label="@g.Title">
+                            <h2 class="pl-q-h">@g.Title <span class="num">@g.Meta</span></h2>
+                            <ul class="pl-cards">
+                                @foreach (var r in g.Rows)
+                                {
+                                    var done = r.Done >= r.Total;
+                                    var bits = new[] { bySup ? null : r.Sup, When(r.Made), r.Rec.Length > 0 ? r.Rec[0] + (r.Rec.Length > 1 ? $" +{r.Rec.Length - 1}" : "") : null }.Where(x => x is not null);
+                                    <li class="pl-card" data-done="@done" @key="r">
+                                        <div class="pl-name">@Link(r)<span class="pl-from">@string.Join(" · ", bits)</span></div>
+                                        @if (done)
+                                        {
+                                            <p class="pl-q-ok num">@Icons.Tick @r.Total @(r.Total == 1 ? "linje" : "linjer") frigivet</p>
+                                        }
+                                        else
+                                        {
+                                            <div class="pl-q-prog num">
+                                                <p><b>@(r.Total - r.Done)</b> @(r.Total - r.Done == 1 ? "linje" : "linjer") mangler <span>@r.Done af @r.Total frigivet</span></p>
+                                                <span class="pl-bar" aria-hidden="true"><i style="width:@(100 * r.Done / r.Total)%"></i></span>
+                                            </div>
+                                        }
+                                        <div class="pl-c-act">@Del(r)</div>
+                                        <span class="pl-chev" aria-hidden="true">@Icons.Arrow</span>
+                                    </li>
+                                }
+                            </ul>
+                        </section>
+                    }
+                </div>
+                break;
+            default:
+                <table class="pl-t pl-now">
+                    <thead>
+                        <tr>
+                            <th scope="col" class="pl-c-sup1">Leverandør</th>
+                            <th scope="col">Liste</th>
+                            <th scope="col" class="pl-c-fr1">Frigivet</th>
+                            <th scope="col" class="pl-c-dot1">Status</th>
+                            <th scope="col" class="pl-c-rec">Modtagerliste</th>
+                            <th scope="col" class="pl-c-date" aria-sort="@(desc ? "descending" : "ascending")">@SortBtn</th>
+                            <th scope="col" class="pl-c-act"><span class="ck-vh">Slet</span></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var r in all)
+                        {
+                            var pct = 100 * r.Done / r.Total;
+                            <tr @key="r">
+                                <td class="pl-sup1">@r.Sup</td>
+                                <td class="pl-name">@Link(r)<span class="pl-from">@r.From</span></td>
+                                <td class="pl-c-fr1 num"><b>@r.Done</b> / @r.Total<span class="pl-bar" aria-hidden="true"><i style="width:@(pct)%"></i></span></td>
+                                <td class="pl-c-dot1"><span class="pl-dot" data-s="@Key(r)" role="img" aria-label="@Word(r)"></span></td>
+                                <td class="pl-c-rec num">@Rec(r)</td>
+                                <td class="pl-c-date num">@r.Made.ToString("dd-MM-yyyy")</td>
+                                <td class="pl-c-act">@Del(r)</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+                break;
+        }
+    </main>
+
+    <nav class="proto-picker" aria-label="Prototype variants" @ref="pickerEl">
+        <span class="proto-picker-highlight" aria-hidden="true"></span>
+        @for (var i = 1; i <= Names.Length; i++)
+        {
+            var k = i;
+            <button type="button" class="proto-picker-item" data-active="@(k == O)" aria-current="@(k == O ? "true" : null)" @onclick="() => Go(k)">@Names[k - 1]</button>
+        }
+        <span class="proto-picker-divider" aria-hidden="true"></span>
+        <button type="button" class="proto-picker-item proto-picker-replay" aria-label="Replay animation (R)" @onclick="Replay">↻</button>
+    </nav>
+</div>
+
+@code {
+    private record L(string Sup, string Name, int Done, int Total, string[] Rec, DateOnly Made)
+    {
+        public string From => "Fra Claude for mt";
+    }
+
+    // The rows from the real page, as long as they come.
+    private static readonly DateOnly Today = new(2026, 12, 1);
+    private static L[] Seed() =>
+    [
+        new("EDA AUTOPARTS LTD.", "Test EDA advarsel 2", 0, 3, [], new(2026, 12, 1)),
+        new("EDA AUTOPARTS LTD.", "Test EDA advarsel", 4, 7, ["08666|100008"], new(2026, 12, 1)),
+        new("EUROBUMP", "Eurobump 52772/52893", 4, 4, ["03978|100007"], new(2026, 12, 1)),
+        new("JESSE LAI INCORPORATION", "JPI-2608312", 0, 232, [], new(2026, 11, 30)),
+        new("SALIX WIERZBICCY SPOLKA JAWNA", "Test oversigt og modtagerliste", 2, 5, ["04831|100006"], new(2026, 11, 30)),
+        new("SALIX WIERZBICCY SPOLKA JAWNA", "Faktura 61/K/2026", 3, 50, ["04831|100005", "04831|100004"], new(2026, 11, 30)),
+        new("SCHMIEDMANN ODENSE A/S", "Test af modtagerliste 99001 runde 2", 3, 3, ["65941545|100003"], new(2026, 11, 30)),
+        new("SCHMIEDMANN ODENSE A/S", "Test af modtagerliste 99001", 3, 3, ["65941545|100002"], new(2026, 11, 27)),
+    ];
+    private List<L> rows = [.. Seed()];
+    private bool desc = true;
+
+    [SupplyParameterFromQuery(Name = "o")] public int? Oq { get; set; }
+    private static readonly string[] Names = ["Nu", "Grupperet tabel", "Grupperede kort"];
+    /// The grouping lives in the address (?g=lev), so a reload keeps it.
+    [SupplyParameterFromQuery(Name = "g")] public string? G { get; set; }
+    private void Group(string? g) => Nav.NavigateTo(Nav.GetUriWithQueryParameter("g", g), replace: true);
+    private int O => Math.Clamp(Oq ?? 1, 1, Names.Length);
+    private ElementReference pickerEl;
+    private DotNetObjectReference<IbLists>? self;
+    private IJSObjectReference? js;
+    private int movedFor;
+
+    [JSInvokable] public void Go(int i)
+    {
+        if (i < 1 || i > Names.Length || i == O) return;
+        Nav.NavigateTo(Nav.GetUriWithQueryParameter("o", i), replace: true);
+    }
+    [JSInvokable] public void Step(int by) => Go((O - 1 + by + Names.Length) % Names.Length + 1);
+    /// Replay puts deleted lists back.
+    [JSInvokable] public void Replay() { rows = [.. Seed()]; StateHasChanged(); }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        js ??= await JS.InvokeAsync<IJSObjectReference>("import", "./js/proto-indkob.js");
+        if (firstRender) { self = DotNetObjectReference.Create(this); await js.InvokeVoidAsync("picker", pickerEl, self); }
+        if (movedFor != O) { movedFor = O; await js.InvokeVoidAsync("pickerMove", pickerEl); }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        try { if (js is not null) { await js.InvokeVoidAsync("detach"); await js.DisposeAsync(); } }
+        catch (JSDisconnectedException) { }
+        self?.Dispose();
+    }
+
+    private static string Key(L r) => r.Done == 0 ? "none" : r.Done < r.Total ? "part" : "done";
+    private static string Word(L r) => r.Done == 0 ? "Ikke startet" : r.Done < r.Total ? "I gang" : "Frigivet";
+
+    private static string When(DateOnly d) => (Today.DayNumber - d.DayNumber) switch
+    {
+        0 => "I dag",
+        1 => "I går",
+        _ => $"{d.Day}. {Months[d.Month - 1]}",
+    };
+
+    // The app runs without culture data, so the months are spelled here.
+    private static readonly string[] Months = ["jan.", "feb.", "mar.", "apr.", "maj", "jun.", "jul.", "aug.", "sep.", "okt.", "nov.", "dec."];
+
+    // The list's name is the way in; its link covers the whole row.
+    private static RenderFragment Link(L r) => __builder =>
+    {
+        <a class="pl-link" href="proto/indkob">@r.Name</a>
+    };
+
+    // One cell for how far the release is: the word, the count, the bar.
+    private static RenderFragment State(L r) => __builder =>
+    {
+        <span class="pl-state num" data-s="@Key(r)">
+            <span class="pl-state-w">@Word(r)</span>
+            <span class="pl-state-n">@r.Done af @r.Total</span>
+            <span class="pl-bar" aria-hidden="true"><i style="width:@(100 * r.Done / r.Total)%"></i></span>
+        </span>
+    };
+
+    private static RenderFragment Rec(L r) => __builder =>
+    {
+        if (r.Rec.Length == 0) { <span class="pl-none">Ingen endnu</span> }
+        else
+        {
+            @r.Rec[0]
+            if (r.Rec.Length > 1) { <span class="pl-more" title="@string.Join(", ", r.Rec.Skip(1))">+@(r.Rec.Length - 1)</span> }
+        }
+    };
+
+    // Only a list nothing is released from can be deleted, as today.
+    private RenderFragment Del(L r) => __builder =>
+    {
+        if (r.Done == 0)
+        {
+            <button type="button" class="pl-del" aria-label="Slet @r.Name" @onclick="() => rows.Remove(r)">@IcoBin</button>
+        }
+    };
+
+    private RenderFragment SortBtn => __builder =>
+    {
+        <button type="button" class="pl-sort" @onclick="() => desc = !desc">Oprettet <span aria-hidden="true">@(desc ? "↓" : "↑")</span></button>
+    };
+
+    private static readonly MarkupString IcoBin = new("""<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.75 4.25h10.5M6.25 4.25v-1.5h3.5v1.5M4 4.25l.6 8.5a1 1 0 0 0 1 .95h4.8a1 1 0 0 0 1-.95l.6-8.5M6.75 7v4M9.25 7v4"/></svg>""");
+}

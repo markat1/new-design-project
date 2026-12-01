@@ -1,0 +1,89 @@
+/* The Fluent manner: the same page with controls after Microsoft's Fluent 2
+   (IbProto.razor, ?tema=2). Nothing but this file differs: same markup, same
+   behaviour. Token values are Fluent 2's web light theme. Every rule is
+   described in docs/indkobsliste-fluent.md. */
+.ib[data-tema="fluent"] {
+  --bg: #fff; --surface: #fff; --raised: #fafafa; --field: #fff;
+  --line: #e0e0e0; --line-2: #d1d1d1;
+  --ink: #242424; --ink-2: #424242; --ink-3: #616161;
+  --accent: #0f6cbd; --accent-2: #115ea3; --accent-soft: #ebf3fc;
+  --tick: #107c10; --tick-soft: #f1faf1;
+  --warn: #bc4b09; --warn-soft: #fdf6f3; --warn-row: #fffaf7;
+  --bad: #c50f1f; --bad-soft: #fdf3f4; --off-row: #fef8f8;
+  --r-card: 4px; --r-field: 4px; --r-btn: 4px;
+  --f-shadow4: 0 0 2px rgb(0 0 0 / 0.12), 0 2px 4px rgb(0 0 0 / 0.14);
+  --f-shadow8: 0 0 2px rgb(0 0 0 / 0.12), 0 4px 8px rgb(0 0 0 / 0.14);
+  --f-shadow64: 0 0 8px rgb(0 0 0 / 0.12), 0 32px 64px rgb(0 0 0 / 0.14);
+  font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, sans-serif;
+  font-feature-settings: normal;
+}
+/* Fluent's focus is a black 2px stroke, whatever the control. */
+.ib[data-tema="fluent"] :focus-visible { outline-color: #000; }
+
+/* ---------------------------------------------------------------- buttons */
+.ib[data-tema="fluent"] .ck-btn { min-height: 32px; padding: 0 12px; border-radius: 4px; font-size: 14px; font-weight: 600; transition: background-color 100ms, border-color 100ms, color 100ms; }
+.ib[data-tema="fluent"] .ck-btn:active:not(:disabled) { transform: none; }
+.ib[data-tema="fluent"] .ck-primary:active:not(:disabled) { background: #0c3b5e; }
+.ib[data-tema="fluent"] .ck-ghost { background: #fff; border-color: #d1d1d1; color: #242424; }
+.ib[data-tema="fluent"] .ck-ghost:active:not(:disabled) { background: #e0e0e0; border-color: #b3b3b3; }
+.ib[data-tema="fluent"] .ib-bar .ck-primary { min-height: 40px; padding: 0 16px; font-size: 16px; }
+.ib[data-tema="fluent"] .ck-btn:disabled { opacity: 1; background: #f0f0f0; color: #bdbdbd; border-color: #e0e0e0; }
+
+/* -------------------------------------------------------------- the top bar */
+.ib[data-tema="fluent"] .ib-top { gap: 0 4px; padding-block: 4px; }
+/* The way back is one grey button, arrow and word, cut like the filter strip
+   beside it: same height, same grey, same corners, same type. */
+.ib[data-tema="fluent"] .ib-crumb { gap: 6px; }
+.ib[data-tema="fluent"] .ib-crumb a { height: 32px; gap: 7px; padding: 0 12px 0 9px; border-radius: 5px; background: #f0f0f0; font-size: 13px; font-weight: 500; color: var(--ink-2); transition: background-color 100ms, color 100ms; }
+.ib[data-tema="fluent"] .ib-crumb a::after { inset: -6px 0; }
+/* No mark between the button and the title: the button already says "back". */
+.ib[data-tema="fluent"] .ib-crumb span { display: none; }
+.ib[data-tema="fluent"] .ib-h { padding: 0 8px 0 10px; font-size: 14px; line-height: 20px; letter-spacing: 0; }
+.ib[data-tema="fluent"] .ib-sup { margin-right: 12px; }
+
+/* The filter strip and Fuld tabel are left as on the built page. The one
+   rule here gives the strip the same grey as the arrow's square beside it. */
+.ib[data-tema="fluent"] .ib-strip { background: #f0f0f0; }
+
+/* The lines under each order in the details. */
+.ib[data-tema="fluent"] .ib-o-t th { font-size: 12px; font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--ink-2); }
+.ib[data-tema="fluent"] .ib-o-t { border-radius: 4px; }
+
+/* ------------------------------------------------------- the table: DataGrid */
+.ib[data-tema="fluent"] .ib-table th { padding-block: 12px; font-size: 12px; font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--ink-2); background: #fff; border-bottom-color: var(--line); }
+.ib[data-tema="fluent"] .ib-th-u { font-weight: 400; }
+.ib[data-tema="fluent"] .ib-row-btn { font-weight: 400; }
+.ib[data-tema="fluent"] .ib-row[data-on] .ib-row-btn { font-weight: 600; }
+.ib[data-tema="fluent"] .ib-tag, .ib[data-tema="fluent"] .ib-ord { border-radius: 4px; }
+.ib[data-tema="fluent"] .ib-st-ico::after { background: #fff; color: var(--ink); font-weight: 400; border-radius: 4px; box-shadow: var(--f-shadow8); }
+
+/* Checkbox: 16px, a 2px corner, a dark 1px stroke. */
+.ib[data-tema="fluent"] .ib-box { width: 16px; height: 16px; border: 1px solid #616161; border-radius: 2px; }
+.ib[data-tema="fluent"] .ib-box svg { width: 12px; height: 12px; }
+.ib[data-tema="fluent"] .ib-box:has(input:checked) { background: var(--accent); border-color: var(--accent); }
+.ib[data-tema="fluent"] .ib-box:has(input:focus-visible) { outline: 2px solid #000; outline-offset: 2px; }
+
+/* ----------------------------------------------------------- the details */
+.ib[data-tema="fluent"] .ib-pos, .ib[data-tema="fluent"] .ib-card-h { font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--ink-2); }
+.ib[data-tema="fluent"] .ib-pane-h { letter-spacing: 0; }
+.ib[data-tema="fluent"] .ib-card, .ib[data-tema="fluent"] .ib-state { border-radius: 4px; box-shadow: var(--f-shadow4); }
+/* Switch: a 40 by 20 track with a stroke; the thumb is dark until it is on. */
+.ib[data-tema="fluent"] .ib-switch { font-weight: 400; color: var(--ink); }
+.ib[data-tema="fluent"] .ib-switch-t { width: 40px; height: 20px; background: transparent; box-shadow: inset 0 0 0 1px #616161; }
+.ib[data-tema="fluent"] .ib-switch-t::after { top: 3px; left: 3px; width: 14px; height: 14px; background: #616161; box-shadow: none; }
+.ib[data-tema="fluent"] .ib-switch input:checked + .ib-switch-t,
+.ib[data-tema="fluent"] [aria-checked="true"] .ib-switch-t { background: var(--accent); box-shadow: none; }
+.ib[data-tema="fluent"] .ib-switch input:checked + .ib-switch-t::after { background: #fff; transform: translateX(20px); }
+.ib[data-tema="fluent"] .ib-switch:has(input:focus-visible) .ib-switch-t { outline: 2px solid #000; outline-offset: 2px; }
+
+/* -------------------------------------------------------------- the dialog */
+.ib[data-tema="fluent"] .ib-dlg { border-radius: 8px; box-shadow: var(--f-shadow64); }
+.ib[data-tema="fluent"] .ib-dlg[open]::backdrop { background-color: rgb(0 0 0 / 0.4); }
+.ib[data-tema="fluent"] .ib-kb-total { border-radius: 4px; }
+.ib[data-tema="fluent"] .ib-fl-bar { height: 2px; }
+
+@media (hover: hover) and (pointer: fine) {
+  .ib[data-tema="fluent"] .ck-ghost:hover:not(:disabled) { background: #f5f5f5; border-color: #c7c7c7; color: #242424; }
+  .ib[data-tema="fluent"] .ib-crumb a:hover { background: #e6e6e6; color: var(--ink); text-decoration: none; }
+  .ib[data-tema="fluent"] .ib-row:not([data-picked]):hover td { background: #f5f5f5; }
+}

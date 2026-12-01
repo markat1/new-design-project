@@ -22,7 +22,8 @@ public record Line(int Lp, string LevSku, string Sku, string RawName, int Qty, d
 
 public static class Ib
 {
-    public const string Title = "Indkøbsliste";
+    public const string Supplier = "EDA AUTOPARTS LTD.";
+    public const string List = "Test EDA advarsel 2";
     public const string Unit = "stk.";
     public const string Cur = "EUR";
 
