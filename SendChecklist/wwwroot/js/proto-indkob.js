@@ -178,7 +178,7 @@ export function dialog(el, open) {
     el.addEventListener('cancel', e => { e.preventDefault(); leave(); });
     el.addEventListener('click', e => { if (e.target === el) leave(); });
   }
-  if (open && !el.open) el.showModal();
+  if (open && !el.open) { el.showModal(); pickerMove(); }
   else if (!open && el.open) el.close();
 }
 
@@ -188,17 +188,21 @@ export function dialog(el, open) {
 // are how to switch while one is open.
 let pickOff;
 export function pickerMove(nav) {
-  const el = nav?.querySelector('[data-active]'), hl = nav?.querySelector('.proto-picker-highlight');
-  if (!el || !hl) return;
-  hl.style.width = el.offsetWidth + 'px';
-  hl.style.transform = `translateX(${el.offsetLeft}px)`;
+  // Without a nav: every picker on the page (the one inside an open dialog).
+  for (const n of nav ? [nav] : document.querySelectorAll('.proto-picker')) {
+    const el = n.querySelector('[data-active]'), hl = n.querySelector('.proto-picker-highlight');
+    if (!el || !hl) continue;
+    hl.style.width = el.offsetWidth + 'px';
+    hl.style.transform = `translateX(${el.offsetLeft}px)`;
+    requestAnimationFrame(() => requestAnimationFrame(() => n.setAttribute('data-ready', '')));
+  }
 }
-export function picker(nav, ref) {
+export function picker(nav, ref, n) {
   pickOff?.abort();
-  if (!nav) return;
+  if (!nav && !n) return;
   pickOff = new AbortController();
   const signal = pickOff.signal;
-  const count = nav.querySelectorAll('.proto-picker-item:not(.proto-picker-replay)').length;
+  const count = n ?? nav.querySelectorAll('.proto-picker-item:not(.proto-picker-replay)').length;
   window.addEventListener('resize', () => pickerMove(nav), { signal });
   document.addEventListener('keydown', e => {
     const t = e.target;
@@ -213,5 +217,4 @@ export function picker(nav, ref) {
     else if (e.key === 'r' || e.key === 'R') ref.invokeMethodAsync('Replay');
   }, { signal });
   pickerMove(nav);
-  requestAnimationFrame(() => requestAnimationFrame(() => nav.setAttribute('data-ready', '')));
 }

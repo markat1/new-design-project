@@ -24,6 +24,10 @@ public abstract class FrigivBase : ComponentBase, IDisposable
     [Parameter] public EventCallback OnDone { get; set; }
     /// Open at once when mounted: the picker switched while one was open.
     [Parameter] public bool AutoOpen { get; set; }
+    /// PROTO: the variant picker, put inside the dialog so it can be reached while one is open.
+    [Parameter] public RenderFragment? Chrome { get; set; }
+    /// PROTO: open straight at the receipt (the picker switched while it was shown).
+    [Parameter] public bool AutoDone { get; set; }
 
     protected string stage = "ask";
     protected bool open, failed;
@@ -61,7 +65,7 @@ public abstract class FrigivBase : ComponentBase, IDisposable
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (firstRender && AutoOpen) { Show(); return; }
+        if (firstRender && AutoOpen) { Show(); if (AutoDone) { stage = "done"; focusDone = true; StateHasChanged(); } return; }
         if (Modal && open != shown)
         {
             shown = open;

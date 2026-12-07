@@ -1,0 +1,114 @@
+/* PROTO total: four ways to show what the chosen lines come to, with freight
+   and duty on top (?t=2..5). Throwaway, loaded only by /proto/indkob. */
+
+/* 2 Regnestykke: the sum as an addition in the bar. */
+.ib-eq { display: flex; align-items: flex-end; align-items: last baseline; gap: 12px; margin: 0 auto 0 0; padding-left: 24px; border-left: 1px solid var(--line); }
+.ib-eq dt { font-size: 12px; line-height: 16px; color: var(--ink-3); }
+.ib-eq dd { margin: 0; font-size: 14px; line-height: 22px; font-weight: 500; color: var(--ink-2); white-space: nowrap; }
+.ib-eq-op { line-height: 22px; color: var(--ink-3); }
+.ib-eq [data-tot] dd { font-size: 18px; font-weight: 600; letter-spacing: -0.01em; color: var(--ink); }
+.ib-eq [data-tot] dd span { font-size: 13px; font-weight: 500; letter-spacing: 0; color: var(--ink-3); }
+
+/* 3 Fold op: the sum is a button; pressed, what each order comes to opens above the bar. */
+.ib-sumwrap { margin: 0 auto 0 0; padding-left: 16px; border-left: 1px solid var(--line); }
+.ib-sumbtn { display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 8px; border: 0; border-radius: 6px; background: none; font: inherit; color: var(--ink-2); white-space: nowrap; cursor: pointer; transition: background-color 150ms ease; }
+.ib-sumbtn b { font-size: 16px; font-weight: 600; letter-spacing: -0.01em; color: var(--ink); }
+.ib-sumbtn-s { padding-left: 8px; font-size: 13px; color: var(--ink-3); }
+.ib-sumbtn .ib-o-chev { color: var(--ink-3); transform: rotate(-90deg); transition: transform 200ms var(--ease-out); }
+.ib-sumbtn[aria-expanded="true"] .ib-o-chev { transform: rotate(90deg); }
+.ib-sumbtn[aria-expanded="true"] { background: var(--raised); }
+.ib-sumbtn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (hover: hover) and (pointer: fine) { .ib-sumbtn:hover { background: var(--raised); } }
+.ib-fold { flex: none; display: grid; grid-template-rows: 0fr; transition: grid-template-rows 220ms var(--ease-out); }
+.ib-fold[data-open] { grid-template-rows: 1fr; }
+.ib-fold > div { min-height: 0; overflow: hidden; }
+.ib-fold-in { max-height: 38vh; overflow: auto; padding: 14px 24px 16px; border-top: 1px solid var(--line); background: var(--raised); }
+.ib-ft { width: 100%; max-width: 920px; border-collapse: collapse; font-size: 14px; line-height: 20px; }
+.ib-ft th, .ib-ft td { padding: 7px 0 7px 24px; text-align: left; white-space: nowrap; }
+.ib-ft :is(th, td):first-child { padding-left: 0; }
+.ib-ft .ib-r { text-align: right; }
+.ib-ft thead th { padding-top: 0; font-size: 12px; line-height: 16px; font-weight: 500; color: var(--ink-3); }
+.ib-ft tbody th { font-weight: 500; color: var(--ink); }
+.ib-ft tbody td { color: var(--ink-2); }
+.ib-ft tbody tr { border-top: 1px solid var(--line); }
+.ib-ft b { font-weight: 600; color: var(--ink); }
+.ib-ft tfoot tr { border-top: 1px solid var(--line-2); }
+.ib-ft tfoot :is(th, td) { padding-bottom: 0; font-weight: 600; color: var(--ink); }
+
+/* 4 Nøgletal: the figures as a strip under the title. The sum alone is dark. */
+.ib-kpi { flex: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); margin: 0; border-bottom: 1px solid var(--line); }
+.ib-kpi > div { padding: 12px 24px 14px; }
+.ib-kpi > div + div { border-left: 1px solid var(--line); }
+.ib-kpi dt { font-size: 12px; line-height: 16px; color: var(--ink-3); }
+.ib-kpi dd { margin: 0; font-size: 20px; line-height: 28px; font-weight: 500; letter-spacing: -0.02em; color: var(--ink-2); white-space: nowrap; }
+.ib-kpi dd span { font-size: 13px; letter-spacing: 0; color: var(--ink-3); }
+.ib-kpi dd.ib-kpi-s { font-size: 12px; line-height: 16px; font-weight: 400; letter-spacing: 0; color: var(--ink-3); white-space: normal; }
+.ib-kpi [data-tot] { background: var(--raised); }
+.ib-kpi [data-tot] dd:not(.ib-kpi-s) { font-weight: 600; color: var(--ink); }
+.ib-bar-gap { margin-right: auto; }
+
+/* 5 Sidekort: the sum and the button at the foot of the details, as at a checkout. */
+.ib-pane[data-sum] { display: flex; flex-direction: column; padding-bottom: 0; }
+.ib-pane[data-sum] .ib-pane-in { width: 100%; margin-bottom: 24px; }
+.ib-sumcard { position: sticky; bottom: 0; display: grid; gap: 12px; margin: auto -24px 0; padding: 16px 24px 20px; border-top: 1px solid var(--line); background: var(--surface); }
+.ib-sum-dl { display: grid; gap: 6px; margin: 0; }
+.ib-sum-dl > div { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; }
+.ib-sum-dl dt { color: var(--ink-2); }
+.ib-sum-dl dt span { margin-left: 6px; font-size: 12px; color: var(--ink-3); }
+.ib-sum-dl dd { margin: 0; font-weight: 500; color: var(--ink); white-space: nowrap; }
+.ib-sum-dl .ib-sum-tot { margin-top: 6px; padding-top: 10px; border-top: 1px solid var(--line); }
+.ib-sum-tot dt { font-weight: 600; color: var(--ink); }
+.ib-sum-tot dd { font-size: 22px; line-height: 28px; font-weight: 600; letter-spacing: -0.02em; }
+.ib-sum-tot dd span { font-size: 13px; font-weight: 500; letter-spacing: 0; color: var(--ink-3); }
+.ib-sumcard .ck-btn { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; }
+.ib-sumcard .ib-sent { justify-content: center; }
+
+@media (max-width: 900px) {
+  .ib-eq, .ib-sumwrap { width: 100%; flex-wrap: wrap; padding-left: 0; border-left: 0; }
+  .ib-sumbtn { padding-left: 0; }
+  .ib-sumbtn-s { display: none; }
+  .ib-fold-in { padding-inline: 16px; }
+  .ib-kpi { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ib-kpi > div { padding: 10px 16px; border-top: 1px solid var(--line); }
+  .ib-kpi > div:nth-child(-n+2) { border-top: 0; }
+  .ib-kpi > div:nth-child(odd) { border-left: 0; }
+  .ib-sumcard { margin-inline: -16px; padding-inline: 16px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ib-fold, .ib-sumbtn .ib-o-chev { transition: none; }
+}
+
+/* 6 and 7 Bundpanel: a panel across the whole foot, of a set height (--dock-h).
+   The orders scroll on the left under a heading that stays; the sum stands still on the right. */
+.ib-dock { flex: none; display: grid; grid-template-columns: minmax(0, 1fr) clamp(300px, 30%, 420px); height: var(--dock-h, 232px); border-top: 1px solid var(--line); background: var(--surface); }
+.ib-dock-list { min-height: 0; overflow: auto; padding: 0 24px; background: var(--raised); }
+.ib-dock-list .ib-ft { max-width: none; }
+.ib-dock-list .ib-ft thead th { position: sticky; top: 0; z-index: 1; padding-top: 12px; background: var(--raised); box-shadow: inset 0 -1px var(--line); }
+.ib-dock-list .ib-ft tbody tr:first-child { border-top: 0; }
+.ib-dock-list .ib-ft tfoot :is(th, td) { position: sticky; bottom: 0; padding-bottom: 12px; background: var(--raised); box-shadow: inset 0 1px var(--line-2); }
+.ib-dock-list .ib-ft tfoot tr { border-top: 0; }
+.ib-dock-sum { min-height: 0; overflow: auto; display: grid; align-content: space-between; gap: 12px; padding: 14px 24px 16px; border-left: 1px solid var(--line); }
+.ib-dock-sum .ck-btn { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; }
+.ib-dock-sum .ib-sent { justify-content: center; }
+.ib-fold .ib-dock { border-top: 1px solid var(--line); }
+
+/* 8 Sidekort pr. ordre: each order is a row that opens. */
+.ib-sum-ords { display: grid; }
+.ib-sum-ords details + details { border-top: 1px solid var(--line); }
+.ib-sum-ords summary { display: flex; align-items: center; gap: 8px; min-height: 40px; list-style: none; color: var(--ink); cursor: pointer; border-radius: 4px; }
+.ib-sum-ords summary::-webkit-details-marker { display: none; }
+.ib-sum-ords summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.ib-sum-ords summary .ib-o-chev { flex: none; color: var(--ink-3); transition: transform 200ms var(--ease-out); }
+.ib-sum-ords details[open] .ib-o-chev { transform: rotate(90deg); }
+.ib-sum-ords summary span { font-weight: 500; }
+.ib-sum-ords summary .ib-sum-n { font-size: 12px; font-weight: 400; color: var(--ink-3); }
+.ib-sum-ords summary b { margin-left: auto; font-weight: 500; white-space: nowrap; }
+.ib-sum-ords details .ib-sum-dl { padding: 0 0 10px 24px; font-size: 13px; }
+.ib-sum-ords details .ib-sum-dl dd { font-weight: 400; color: var(--ink-2); }
+
+@media (max-width: 900px) {
+  .ib-dock { grid-template-columns: minmax(0, 1fr); height: auto; max-height: 55vh; overflow: auto; }
+  .ib-dock-list { overflow-x: auto; padding-inline: 16px; }
+  .ib-dock-sum { padding-inline: 16px; border-left: 0; border-top: 1px solid var(--line); }
+}
+@media (prefers-reduced-motion: reduce) { .ib-sum-ords summary .ib-o-chev { transition: none; } }

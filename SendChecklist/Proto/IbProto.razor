@@ -11,8 +11,11 @@
    (every column, as the present table). Throwaway: delete the Proto folder,
    css/proto-indkob.css and js/proto-indkob.js when it is built in. Nothing
    else refers to them. *@
-<link rel="stylesheet" href="css/proto-indkob.css?v=1796164026" />
-<link rel="stylesheet" href="css/proto-fluent.css?v=1796164026" />
+<link rel="stylesheet" href="css/proto-indkob.css?v=1796683599" />
+<link rel="stylesheet" href="css/proto-picker.css" />
+<link rel="stylesheet" href="css/proto-frigiv.css?v=1796683599" />
+<link rel="stylesheet" href="css/proto-total.css?v=1796683599" />
+<link rel="stylesheet" href="css/proto-fluent.css?v=1796683599" />
 @{
     int total = Ib.Lines.Length, n = on.Count, noOrder = Ib.Lines.Count(l => !l.Ready), dev = Ib.Lines.Count(Off);
     var split = Vis != "tabel";
@@ -26,6 +29,20 @@
                 g.Select(x => new OrderRow(x.l.Lp, x.l.Sku, NameOf(x.l), x.o.Qty, x.o.Qty * x.l.Price, x.l.Deviates ? x.l.Diff : null)).ToList())).ToList(),
         chosen.Count(l => l.Deviates || l.Agreed is null), chosen.Count(l => !l.Ready),
         chosen.Sum(l => l.Qty), chosen.Sum(l => (l.Diff ?? 0) * l.Qty));
+    // PROTO total: what the chosen lines come to, with freight and duty on top.
+    var tv = Tot;
+    var qty = chosen.Sum(l => l.Qty);
+    var per = PerOrder(batch.Orders, chosen);
+    var costs = n == 0 || Omk == 0 ? [] : new List<(string Label, decimal Amount, string Note)>
+    {
+        ("Fragt", per.Sum(o => o.Fragt), "5,2 % af varer"),
+        ("Told", per.Sum(o => o.Told), $"{chosen.Count(l => l.Lp % 3 != 0)} af {n} linjer toldpligtige"),
+    };
+    var extra = costs.Sum(c => c.Amount);
+    var landed = sum + extra;
+    var side = (tv is 5 or 8) && split;
+    var noBar = side || tv == 6;
+    if (Stor is not null) batch = Big();
     var v = Variant;
     var nth = 0;
 }
@@ -52,6 +69,18 @@
                 <button type="button" class="ib-strip-b" aria-pressed="@(split ? "false" : "true")" @onclick="@(() => Show(split ? "tabel" : null))">@IcoFull Fuld tabel</button>
             </div>
         </header>
+        @if (tv == 4)
+        {
+            @* PROTO total 4: the figures as a strip under the title. *@
+            <dl class="ib-kpi num" aria-label="Frigivelsen i tal">
+                <div><dt>Varer</dt><dd>@Ib.Kr(sum) <span>@Ib.Cur</span></dd><dd class="ib-kpi-s">@n @linjer · @qty @Ib.Unit</dd></div>
+                @foreach (var c in costs)
+                {
+                    <div><dt>@c.Label</dt><dd>@Ib.Kr(c.Amount) <span>@Ib.Cur</span></dd><dd class="ib-kpi-s">@c.Note</dd></div>
+                }
+                <div data-tot><dt>I alt</dt><dd>@Ib.Kr(landed) <span>@Ib.Cur</span></dd><dd class="ib-kpi-s">@(extra > 0 ? $"{Pct(extra, sum)} oven på varerne" : "Kun varer")</dd></div>
+            </dl>
+        }
         <div class="ib-split" data-view="@(split ? "delt" : "tabel")" @ref="splitEl">
             <div class="ib-scroll">
                 <table class="ib-table" @ref="tableEl">
@@ -137,7 +166,7 @@
                 var p = picked;
                 <div class="ib-splitter" role="separator" aria-orientation="vertical" tabindex="0" aria-label="Juster bredden på detaljerne"
                      aria-valuemin="340" @ref="handle"></div>
-                <aside class="ib-pane" aria-label="Detaljer for linjen">
+                <aside class="ib-pane" data-sum="@side" aria-label="Detaljer for linjen">
                     <div class="ib-pane-in" @key="p.Lp" data-swap="@swap">
                         <header class="ib-pane-head">
                             <p class="ib-pos num">Linje @p.Lp af @total</p>
@@ -208,39 +237,129 @@
                             </section>
                         </div>
                     </div>
+                    @if (side)
+                    {
+                        @* PROTO total 5: the sum as a card at the foot of the details, with the button in it. *@
+                        <section class="ib-sumcard" aria-label="Frigivelsen">
+                            <h3 class="ib-card-h">Frigivelsen</h3>
+                            @if (tv == 8)
+                            {
+                                @* PROTO total 8: one row per order; opened, its goods, freight and duty. *@
+                                <div class="ib-sum-ords num">
+                                    @foreach (var o in per)
+                                    {
+                                        <details @key="o.No">
+                                            <summary>@IcoChev <span>@(o.No == 0 ? "Uden åben ordre" : $"Ordre {o.No}")</span><span class="ib-sum-n">@o.Lines @(o.Lines == 1 ? "linje" : "linjer") · @o.Qty @Ib.Unit</span><b>@Ib.Kr(o.Varer + (costs.Count > 0 ? o.Fragt + o.Told : 0))</b></summary>
+                                            <dl class="ib-sum-dl">
+                                                <div><dt>Varer</dt><dd>@Ib.Kr(o.Varer)</dd></div>
+                                                @if (costs.Count > 0) { <div><dt>Fragt</dt><dd>@Ib.Kr(o.Fragt)</dd></div><div><dt>Told</dt><dd>@Ib.Kr(o.Told)</dd></div> }
+                                            </dl>
+                                        </details>
+                                    }
+                                </div>
+                                <dl class="ib-sum-dl num">
+                                    @if (extra > 0) { <div><dt>Heraf fragt og told</dt><dd>@Ib.Kr(extra)</dd></div> }
+                                    <div class="ib-sum-tot"><dt>I alt</dt><dd>@Ib.Kr(landed) <span>@Ib.Cur</span></dd></div>
+                                </dl>
+                            }
+                            else
+                            {
+                                @SumDl(costs, n, total, qty, sum, landed)
+                            }
+                            @Release(n, linjer)
+                        </section>
+                    }
                 </aside>
             }
         </div>
-        <footer class="ib-bar">
+        @if (tv == 3)
+        {
+            @* PROTO total 3: the sum in the bar opens this: what each order comes to. *@
+            <div class="ib-fold" id="ib-fold" data-open="@fold" inert="@(!fold)">
+                <div>
+                    <div class="ib-fold-in">
+                        @OrderTable(per, costs, n, qty, sum, landed)
+                    </div>
+                </div>
+            </div>
+        }
+        @if (tv == 6)
+        {
+            @* PROTO total 6: a panel across the whole foot, of a set height: the orders left, the sum and the button right. *@
+            @Dock(per, costs, n, total, qty, sum, landed, linjer, true)
+        }
+        @if (tv == 7)
+        {
+            @* PROTO total 7: the same panel, opened from the sum in the bar. *@
+            <div class="ib-fold" id="ib-fold" data-open="@fold" inert="@(!fold)"><div>@Dock(per, costs, n, total, qty, sum, landed, linjer, false)</div></div>
+        }
+        @if (!noBar || Only is not null)
+        {
+        <footer class="ib-bar" data-tot="@tv">
             @* While a filter is on, say that the table is narrowed, and offer the way back. *@
             @if (Only is not null)
             {
                 <p class="ib-shown num">Viser <b>@Shown.Length</b> af @total <button type="button" @onclick="() => Narrow(null)">Vis alle</button></p>
             }
+            @if (!noBar)
+            {
             <p class="ib-prog-t num"><b>@n</b> af @total linjer valgt</p>
-            <p class="ib-total num">Valgt for <b>@Ib.Kr(sum) @Ib.Cur</b></p>
+            @switch (tv)
+            {
+                case 2:
+                    @* PROTO total 2: the sum spelled out as the addition it is. *@
+                    <dl class="ib-eq num">
+                        <div><dt>Varer</dt><dd>@Ib.Kr(sum)</dd></div>
+                        @foreach (var c in costs)
+                        {
+                            <span class="ib-eq-op" aria-hidden="true">+</span>
+                            <div><dt>@c.Label</dt><dd>@Ib.Kr(c.Amount)</dd></div>
+                        }
+                        <span class="ib-eq-op" aria-hidden="true">=</span>
+                        <div data-tot><dt>I alt</dt><dd>@Ib.Kr(landed) <span>@Ib.Cur</span></dd></div>
+                    </dl>
+                    break;
+                case 3 or 7:
+                    <div class="ib-sumwrap">
+                        <button type="button" class="ib-sumbtn num" aria-expanded="@(fold ? "true" : "false")" aria-controls="ib-fold" @onclick="() => fold = !fold">
+                            <span>I alt</span><b>@Ib.Kr(landed) @Ib.Cur</b>
+                            @if (extra > 0) { <span class="ib-sumbtn-s">heraf fragt og told @Ib.Kr(extra)</span> }
+                            @IcoChev
+                        </button>
+                    </div>
+                    break;
+                case 4: <span class="ib-bar-gap"></span> break;
+                default: <p class="ib-total num">Valgt for <b>@Ib.Kr(sum) @Ib.Cur</b></p> break;
+            }
             @* PROTO frigiv: variant 4 has no modal and lives here in the bar. *@
             @if (v == 4)
             {
                 <FrigivBund @key="mount" @ref="dlg" B="batch" OnDone="() => sent = true" AutoOpen="auto" />
             }
-            else if (sent)
-            {
-                <p class="ib-sent">@Icons.Tick @n @linjer frigivet til lagersystemet</p>
-            }
             else
             {
-                <button type="button" class="ck-btn ck-primary" disabled="@(n == 0)" @onclick="() => dlg?.Show()">@(n == 0 ? "Vælg linjer for at frigive" : $"Frigiv {n} {linjer} til lagersystem") @Icons.Arrow</button>
+                @Release(n, linjer)
+            }
             }
         </footer>
+        }
+        @if (PagePick) { @PickNav }
     </section>
 
-    @switch (v)
+    @* PROTO frigiv-ny: ?m= puts the modal behind a picker (1 is the one built in). *@
+    @if (Proto && Look > 1)
     {
-        case 1: <FrigivKvittering @key="mount" @ref="dlg" B="batch" OnDone="() => sent = true" AutoOpen="auto" /> break;
-        case 2: <FrigivForlob @key="mount" @ref="dlg" B="batch" OnDone="() => sent = true" AutoOpen="auto" /> break;
-        case 5: <FrigivKombi @key="mount" @ref="dlg" B="batch" OnDone="() => sent = true" AutoOpen="auto" /> break;
-        case 3: <FrigivHold @key="mount" @ref="dlg" B="batch" OnDone="() => sent = true" AutoOpen="auto" /> break;
+        <FrigivNy @key="mount" @ref="dlg" Look="Look" Kvit="Kvit" AutoDone="autoDone" B="batch" OnDone="() => sent = true" AutoOpen="auto" Chrome="PickNav" />
+    }
+    else
+    {
+        @switch (v)
+        {
+            case 1: <FrigivKvittering @key="mount" @ref="dlg" B="batch" OnDone="() => sent = true" AutoOpen="auto" /> break;
+            case 2: <FrigivForlob @key="mount" @ref="dlg" B="batch" OnDone="() => sent = true" AutoOpen="auto" /> break;
+            case 5: <FrigivKombi @key="mount" @ref="dlg" B="batch" OnDone="() => sent = true" AutoOpen="auto" Chrome="@(Proto ? PickNav : null)" /> break;
+            case 3: <FrigivHold @key="mount" @ref="dlg" B="batch" OnDone="() => sent = true" AutoOpen="auto" /> break;
+        }
     }
 
 </div>
@@ -313,9 +432,165 @@
             }
         </ul>
     };
+    // PROTO total: ?t= puts the ways of showing the sum behind the picker (1 is the page as it is).
+    // Round two diverges around Fold op and Sidekort; 1, 2 and 4 (Nu, Regnestykke, Nøgletal) are still reachable by ?t=.
+    [SupplyParameterFromQuery(Name = "t")] public int? Sq { get; set; }
+    private static readonly (int M, string Name)[] Sums = [(3, "Fold op"), (5, "Sidekort"), (6, "Bundpanel"), (7, "Bund, kan foldes"), (8, "Sidekort pr. ordre")];
+    private int Tot => Math.Clamp(Sq ?? 1, 1, 8);
+    private bool PagePick => Sq is not null && !Proto;
+    // ?omk=0: freight and duty are not known yet, so only the goods are summed.
+    [SupplyParameterFromQuery(Name = "omk")] public int? Omk { get; set; }
+    private bool fold;
+    private static string Pct(decimal part, decimal of) => of == 0 ? "0 %" : "+" + (part / of * 100).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture).Replace('.', ',') + " %";
+
+    // Made up, and the same sums as the receipt in the modal: freight is 5.2 %
+    // of the goods, duty 0, 2.7 or 4.5 % of goods and freight by the line.
+    private record OrderCost(int No, int Lines, int Qty, decimal Varer, decimal Fragt, decimal Told);
+    private static (decimal F, decimal T) CostOf(int lp, decimal amount)
+    {
+        var f = Math.Round(amount * 0.052m, 2);
+        return (f, Math.Round((amount + f) * ((lp % 3) switch { 0 => 0m, 1 => 0.027m, _ => 0.045m }), 2));
+    }
+    private static List<OrderCost> PerOrder(IReadOnlyList<OrderSum> orders, List<Line> chosen)
+    {
+        var list = orders.Select(o => new OrderCost(o.No, o.Lines, o.Qty, o.Amount, o.Rows.Sum(r => CostOf(r.Lp, r.Amount).F), o.Rows.Sum(r => CostOf(r.Lp, r.Amount).T))).ToList();
+        var loose = chosen.Where(l => !l.Ready).ToList();
+        if (loose.Count > 0) list.Add(new(0, loose.Count, loose.Sum(l => l.Qty), loose.Sum(l => l.Amount), loose.Sum(l => CostOf(l.Lp, l.Amount).F), loose.Sum(l => CostOf(l.Lp, l.Amount).T)));
+        return list;
+    }
+
+    // The sum per order, as a table.
+    private RenderFragment OrderTable(List<OrderCost> per, List<(string Label, decimal Amount, string Note)> costs, int n, int qty, decimal sum, decimal landed) => __builder =>
+    {
+                        <table class="ib-ft num">
+                            <caption class="ck-vh">Frigivelsen pr. ordre</caption>
+                            <thead><tr><th scope="col">Ordre</th><th scope="col" class="ib-r">Linjer</th><th scope="col" class="ib-r">Antal</th><th scope="col" class="ib-r">Varer</th>@foreach (var c in costs) { <th scope="col" class="ib-r">@c.Label</th> }<th scope="col" class="ib-r">I alt</th></tr></thead>
+                            <tbody>
+                                @foreach (var o in per)
+                                {
+                                    <tr @key="o.No">
+                                        <th scope="row">@(o.No == 0 ? "Uden åben ordre" : $"Ordre {o.No}")</th>
+                                        <td class="ib-r">@o.Lines</td><td class="ib-r">@o.Qty @Ib.Unit</td><td class="ib-r">@Ib.Kr(o.Varer)</td>
+                                        @if (costs.Count > 0) { <td class="ib-r">@Ib.Kr(o.Fragt)</td><td class="ib-r">@Ib.Kr(o.Told)</td> }
+                                        <td class="ib-r"><b>@Ib.Kr(o.Varer + (costs.Count > 0 ? o.Fragt + o.Told : 0))</b></td>
+                                    </tr>
+                                }
+                            </tbody>
+                            <tfoot>
+                                <tr>
+                                    <th scope="row">I alt</th>
+                                    <td class="ib-r">@n</td><td class="ib-r">@qty @Ib.Unit</td><td class="ib-r">@Ib.Kr(sum)</td>
+                                    @foreach (var c in costs) { <td class="ib-r">@Ib.Kr(c.Amount)</td> }
+                                    <td class="ib-r"><b>@Ib.Kr(landed) @Ib.Cur</b></td>
+                                </tr>
+                            </tfoot>
+                        </table>
+    };
+
+    // The sum as a column: goods, each cost, then the total.
+    private RenderFragment SumDl(List<(string Label, decimal Amount, string Note)> costs, int n, int total, int qty, decimal sum, decimal landed) => __builder =>
+    {
+        <dl class="ib-sum-dl num">
+            <div><dt>Varer <span>@n af @total linjer · @qty @Ib.Unit</span></dt><dd>@Ib.Kr(sum)</dd></div>
+            @foreach (var c in costs)
+            {
+                <div><dt>@c.Label <span>@c.Note</span></dt><dd>@Ib.Kr(c.Amount)</dd></div>
+            }
+            <div class="ib-sum-tot"><dt>I alt</dt><dd>@Ib.Kr(landed) <span>@Ib.Cur</span></dd></div>
+        </dl>
+    };
+
+    // ?h=: how tall the panel across the foot is.
+    [SupplyParameterFromQuery(Name = "h")] public int? Hq { get; set; }
+    private RenderFragment Dock(List<OrderCost> per, List<(string Label, decimal Amount, string Note)> costs, int n, int total, int qty, decimal sum, decimal landed, string linjer, bool act) => __builder =>
+    {
+        <section class="ib-dock" style="--dock-h:@(Math.Clamp(Hq ?? 232, 160, 480))px" aria-label="Frigivelsen">
+            <div class="ib-dock-list">@OrderTable(per, costs, n, qty, sum, landed)</div>
+            <div class="ib-dock-sum">
+                @SumDl(costs, n, total, qty, sum, landed)
+                @if (act) { @Release(n, linjer) }
+            </div>
+        </section>
+    };
+
+    // The button that releases, or the word that it is done.
+    private RenderFragment Release(int n, string linjer) => __builder =>
+    {
+        if (sent)
+        {
+            <p class="ib-sent">@Icons.Tick @n @linjer frigivet til lagersystemet</p>
+        }
+        else
+        {
+            <button type="button" class="ck-btn ck-primary" disabled="@(n == 0)" @onclick="() => dlg?.Show()">@(n == 0 ? "Vælg linjer for at frigive" : $"Frigiv {n} {linjer} til lagersystem") @Icons.Arrow</button>
+        }
+    };
     private FrigivBase? dlg;
-    private readonly int mount = 0;
-    private readonly bool auto = false;
+    private int mount;
+    private bool auto;
+
+    // PROTO frigiv-ny: the looks of the modal (?m=2). With m in the address
+    // the modal opens at once, and a switch opens the next in its place.
+    [SupplyParameterFromQuery(Name = "m")] public int? Mq { get; set; }
+    // Round two diverges around To felter; 1-3 (Nu, Tabel, Overblik) are still reachable by ?m=.
+    private static readonly (int M, string Name)[] Looks = [(4, "To felter"), (5, "Fold"), (6, "Afvigelser først"), (7, "Én ad gangen"), (8, "Scroll")];
+    // PROTO kvittering: ?k= puts the receipt behind the picker instead (on Scroll unless m says otherwise).
+    [SupplyParameterFromQuery(Name = "k")] public int? Kq { get; set; }
+    private static readonly (int M, string Name)[] Kvits = [(1, "Pr. ordre"), (2, "Pr. linje"), (3, "Kvittering")];
+    private int Kvit => Math.Clamp(Kq ?? 0, 0, 3);
+    private bool Proto => Mq is not null || Kq is not null;
+    private (int M, string Name)[] Tabs => Kq is not null ? Kvits : Mq is not null ? Looks : Sums;
+    private int Cur => Kq is not null ? Kvit : Mq is not null ? Look : Tot;
+    private bool autoDone;
+    private int Look => Math.Clamp(Mq ?? (Kq is null ? 1 : 8), 1, 8);
+    private int At => Math.Max(0, Array.FindIndex(Tabs, l => l.M == Cur));
+    private DotNetObjectReference<IbProto>? self;
+    // PROTO: ?stor=1 swaps in a made-up release of 232 lines on six orders, to see the modal under load.
+    [SupplyParameterFromQuery(Name = "stor")] public int? Stor { get; set; }
+    private static Batch? big;
+    private static Batch Big()
+    {
+        if (big is not null) return big;
+        int[] sizes = [12, 85, 40, 3, 60, 32];
+        var lp = 0;
+        var orders = sizes.Select((n, k) =>
+        {
+            var rows = Enumerable.Range(0, n).Select(_ =>
+            {
+                var l = Ib.Lines[lp % Ib.Lines.Length]; lp++;
+                var q = 5 + lp * 7 % 60;
+                return new OrderRow(lp, l.Sku, NameOf(l), q, q * l.Price, lp % 11 == 0 ? 0.42m : lp % 17 == 0 ? -0.65m : null);
+            }).ToList();
+            return new OrderSum(61207 + k * 181, n, rows.Sum(r => r.Qty), rows.Sum(r => r.Amount), rows);
+        }).ToList();
+        var all = orders.SelectMany(o => o.Rows).ToList();
+        return big = new Batch(all.Count, all.Count, all.Sum(r => r.Amount), orders, all.Count(r => r.Diff is not null), 0, all.Sum(r => r.Qty), all.Sum(r => (r.Diff ?? 0) * r.Qty));
+    }
+    protected override void OnInitialized() => auto = Proto;
+    [JSInvokable] public void Go(int i)
+    {
+        if (!(Proto || PagePick) || i < 1 || i > Tabs.Length || Tabs[i - 1].M == Cur) return;
+        if (PagePick) { Nav.NavigateTo(Nav.GetUriWithQueryParameter("t", Tabs[i - 1].M), replace: true); return; }
+        // A switch between receipts while one is shown opens the next at the receipt.
+        autoDone = Kq is not null && sent;
+        auto = true; mount++; if (!autoDone) sent = false;
+        Nav.NavigateTo(Nav.GetUriWithQueryParameter(Kq is not null ? "k" : "m", Tabs[i - 1].M), replace: true);
+    }
+    [JSInvokable] public void Step(int by) => Go((At + by + Tabs.Length) % Tabs.Length + 1);
+    [JSInvokable] public void Replay() { if (PagePick) { sent = false; fold = false; mount++; StateHasChanged(); return; } if (!Proto) return; auto = true; autoDone = false; mount++; sent = false; StateHasChanged(); }
+    private RenderFragment PickNav => __builder =>
+    {
+        <nav class="proto-picker" data-position="@(PagePick ? "top" : null)" aria-label="Prototype variants">
+            <span class="proto-picker-highlight" aria-hidden="true"></span>
+            @for (var i = 1; i <= Tabs.Length; i++)
+            {
+                var k = i;
+                <button type="button" class="proto-picker-item" data-active="@(Tabs[k - 1].M == Cur)" aria-current="@(Tabs[k - 1].M == Cur ? "true" : null)" @onclick="() => Go(k)">@Tabs[k - 1].Name</button>
+            }
+            <span class="proto-picker-divider" aria-hidden="true"></span>
+            <button type="button" class="proto-picker-item proto-picker-replay" aria-label="Replay animation (R)" @onclick="Replay">↻</button>
+        </nav>
+    };
 
     private ElementReference splitEl, handle, tableEl;
     private string? colsFor;
@@ -327,6 +602,8 @@
     {
         var view = Vis == "tabel" ? "tabel" : "delt";
         js ??= await JS.InvokeAsync<IJSObjectReference>("import", "./js/proto-indkob.js");
+        if ((Proto || PagePick) && self is null) { self = DotNetObjectReference.Create(this); await js.InvokeVoidAsync("picker", null, self, Tabs.Length); }
+        if (PagePick) await js.InvokeVoidAsync("pickerMove");
         // Each view remembers its own column widths.
         if (view != colsFor) { colsFor = view; await js.InvokeVoidAsync("cols", tableEl, view); }
         if (view == "tabel") { attached = false; return; }
@@ -337,6 +614,7 @@
 
     public async ValueTask DisposeAsync()
     {
+        self?.Dispose();
         try { if (js is not null) { await js.InvokeVoidAsync("detach"); await js.DisposeAsync(); } }
         catch (JSDisconnectedException) { }
     }

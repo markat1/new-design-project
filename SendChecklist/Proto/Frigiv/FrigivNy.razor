@@ -1,0 +1,409 @@
+@inherits FrigivBase
+@using Microsoft.AspNetCore.Components.Web.Virtualization
+@* PROTO frigiv-ny: three other ways to lay out the question in Kombineret
+   (?m=2..4). The stages, the ticking-off and the receipt are the same; only
+   the question differs. 2 Tabel: one ledger with the total as its bottom
+   line. 3 Overblik: the sum first, the orders folded. 4 To felter: the
+   lines on the left, the total and the buttons on the right. 5-7 are 4 with
+   the orders folded: 5 all closed, 6 only the lines off price shown, 7 one
+   open at a time.
+   Throwaway: when one is chosen it is moved into FrigivKombi. *@
+@{
+    var count = Math.Max(1, B.Orders.Count);
+    var frac = Done || step >= count ? 1.0 : Busy ? (step + 0.6) / count : 0.0;
+}
+<dialog class="ib-dlg ib-fl ib-kb ib-ny" data-look="@Look" data-wide="@(Look >= 4)" @ref="dlgEl" data-stage="@stage" data-all="@(Busy && step >= count)" aria-labelledby="@(Done ? "ib-ny-h2" : "ib-ny-h")">
+    <div class="ib-dlg-stack">
+        <div class="ib-dlg-ask" inert="@Done">
+            <h2 class="ib-dlg-h" id="ib-ny-h" aria-live="polite">@(Busy ? "Frigiver til lagersystemet…" : $"Frigiv {B.N} {B.Linjer} til lagersystemet?")</h2>
+            <p class="ib-dlg-p">Linjerne sendes til lagersystemet og føres på de åbne ordrer.</p>
+
+            @if (Look == 2)
+            {
+                <div class="ib-fl-bar" aria-hidden="true"><span style="transform: scaleX(@frac.ToString("0.###"))"></span></div>
+                <div class="ib-ny-scroll ib-ny-ledger" tabindex="0" role="group" aria-label="Linjer pr. ordre">
+                    <table class="ib-ny-t num">
+                        <thead>
+                            <tr><th scope="col" class="c-lp">Lp</th><th scope="col" class="c-sku">Varenr.</th><th scope="col">Varenavn</th><th scope="col" class="r c-q">Antal</th><th scope="col" class="r c-p">Stykpris</th><th scope="col" class="r c-a">Beløb</th></tr>
+                        </thead>
+                        @for (var i = 0; i < B.Orders.Count; i++)
+                        {
+                            var o = B.Orders[i];
+                            <tbody data-s="@S(i)">
+                                <tr class="ib-ny-g">
+                                    <th colspan="3" scope="rowgroup"><span class="ib-ny-gh">@Mark <span>Ordre @o.No</span><span class="ib-kb-om">@o.Lines @(o.Lines == 1 ? "linje" : "linjer")</span></span></th>
+                                    <td class="r">@o.Qty @Ib.Unit</td><td></td><td class="r">@Ib.Kr(o.Amount)</td>
+                                </tr>
+                                @foreach (var r in o.Rows)
+                                {
+                                    <tr>
+                                        <td class="ib-kb-lp">@r.Lp</td>
+                                        <td title="@r.Sku">@r.Sku</td>
+                                        <td class="c-n"><div class="ib-ny-nw"><span class="ib-kb-n" title="@r.Name">@r.Name</span>@Tag(r)</div></td>
+                                        <td class="r">@r.Qty @Ib.Unit</td>
+                                        <td class="r">@Ib.Kr(r.Amount / Math.Max(1, r.Qty))</td>
+                                        <td class="r c-a">@Ib.Kr(r.Amount)</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        }
+                        <tfoot>
+                            <tr>
+                                <th colspan="3" scope="row">I alt <span>@B.N @B.Linjer · @B.Orders.Count @B.Ordrer</span></th>
+                                <td class="r">@B.Qty @Ib.Unit</td>
+                                <td colspan="2" class="r ib-ny-sum">@Ib.Kr(B.Sum) <span>@Ib.Cur</span></td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+                <FrigivNotes B="B" Failed="failed" />
+                @Acts
+            }
+            else if (Look == 3)
+            {
+                <div class="ib-ny-hero num">
+                    <p class="ib-ny-lab">Samlet beløb</p>
+                    <p class="ib-ny-big">@Ib.Kr(B.Sum) <span>@Ib.Cur</span></p>
+                    <dl class="ib-ny-stats">
+                        <div><dt>Linjer</dt><dd>@B.N</dd></div>
+                        <div><dt>Antal</dt><dd>@B.Qty @Ib.Unit</dd></div>
+                        <div><dt>Ordrer</dt><dd>@B.Orders.Count</dd></div>
+                    </dl>
+                </div>
+                <div class="ib-fl-bar" aria-hidden="true"><span style="transform: scaleX(@frac.ToString("0.###"))"></span></div>
+                <ul class="ib-ny-fold ib-ny-scroll">
+                    @for (var i = 0; i < B.Orders.Count; i++)
+                    {
+                        var o = B.Orders[i];
+                        var isOpen = unfolded.Contains(o.No);
+                        var off = o.Rows.Count(r => r.Diff is not null);
+                        <li data-s="@S(i)">
+                            <button type="button" class="ib-ny-fh num" aria-expanded="@(isOpen ? "true" : "false")" @onclick="() => Toggle(o.No)">
+                                <span class="ib-ny-slot">@Chev @Mark</span>
+                                <span>Ordre @o.No</span>
+                                <span class="ib-kb-om">@o.Lines @(o.Lines == 1 ? "linje" : "linjer") · @o.Qty @Ib.Unit</span>
+                                @if (off > 0) { <span class="ib-tag" data-tone="warn">@off @(off == 1 ? "prisafvigelse" : "prisafvigelser")</span> }
+                                <b>@Ib.Kr(o.Amount) @Ib.Cur</b>
+                            </button>
+                            <div class="ib-ny-fb" inert="@(!isOpen)"><div>@Rows(o, false)</div></div>
+                        </li>
+                    }
+                </ul>
+                <FrigivNotes B="B" Failed="failed" />
+                @Acts
+            }
+            else
+            {
+                <div class="ib-fl-bar" aria-hidden="true"><span style="transform: scaleX(@frac.ToString("0.###"))"></span></div>
+                <div class="ib-ny-two">
+                    @if (Look == 8)
+                    {
+                        @* 8 Scroll: one box of fixed height. Every order is a section with a
+                           heading that stays while its lines pass; only the lines in view
+                           are in the page (Virtualize), so 232 lines cost the same as 10. *@
+                        <div class="ib-ny-vs ib-ny-scroll" tabindex="0" role="group" aria-label="Linjer pr. ordre">
+                            @for (var i = 0; i < B.Orders.Count; i++)
+                            {
+                                var o = B.Orders[i];
+                                <section data-s="@S(i)">
+                                    <h3 class="ib-kb-oh num">@Mark <span>Ordre @o.No</span><span class="ib-kb-om">@o.Lines @(o.Lines == 1 ? "linje" : "linjer") · @o.Qty @Ib.Unit</span><b>@Ib.Kr(o.Amount) @Ib.Cur</b></h3>
+                                    <ul class="ib-kb-rows num">
+                                        <Virtualize Items="(ICollection<OrderRow>)o.Rows" Context="r" ItemSize="32" OverscanCount="6" SpacerElement="li">
+                                            <li @key="r.Lp">
+                                                <span class="ib-kb-lp">@r.Lp</span>
+                                                <span class="ib-kb-n" title="@r.Name">@r.Name</span>
+                                                <span>@Tag(r)</span>
+                                                <span class="ib-kb-r">@r.Qty @Ib.Unit</span>
+                                                <span class="ib-kb-r ib-kb-a">@Ib.Kr(r.Amount)</span>
+                                            </li>
+                                        </Virtualize>
+                                    </ul>
+                                </section>
+                            }
+                        </div>
+                    }
+                    else
+                    {
+                    <div class="ib-ny-left ib-ny-scroll" tabindex="0" role="group" aria-label="Linjer pr. ordre">
+                        @for (var i = 0; i < B.Orders.Count; i++)
+                        {
+                            var o = B.Orders[i];
+                            var off = o.Rows.Count(r => r.Diff is not null);
+                            var isOpen = unfolded.Contains(o.No);
+                            <section class="ib-ny-card" data-s="@S(i)">
+                                @if (Look is 4 or 6)
+                                {
+                                    <h3 class="ib-kb-oh num">@Mark <span>Ordre @o.No</span><span class="ib-kb-om">@o.Lines @(o.Lines == 1 ? "linje" : "linjer") · @o.Qty @Ib.Unit</span><b>@Ib.Kr(o.Amount) @Ib.Cur</b></h3>
+                                    @if (Look == 4 || isOpen) { @Rows(o, false) }
+                                    else if (off > 0) { @Rows(o, true) }
+                                    @if (Look == 6 && off < o.Rows.Count)
+                                    {
+                                        <button type="button" class="ib-ny-more num" aria-expanded="@(isOpen ? "true" : "false")" @onclick="() => Toggle(o.No)">
+                                            @Chev @(isOpen ? (off > 0 ? "Vis kun afvigelser" : "Skjul linjer") : off > 0 ? $"Vis alle {o.Rows.Count} linjer" : $"Vis {o.Rows.Count} {(o.Rows.Count == 1 ? "linje" : "linjer")}")
+                                        </button>
+                                    }
+                                }
+                                else
+                                {
+                                    <button type="button" class="ib-ny-fh num" aria-expanded="@(isOpen ? "true" : "false")" @onclick="() => Toggle(o.No)">
+                                        <span class="ib-ny-slot">@Chev @Mark</span>
+                                        <span>Ordre @o.No</span>
+                                        <span class="ib-kb-om">@o.Lines @(o.Lines == 1 ? "linje" : "linjer") · @o.Qty @Ib.Unit</span>
+                                        @if (off > 0) { <span class="ib-tag" data-tone="warn">@off @(off == 1 ? "prisafvigelse" : "prisafvigelser")</span> }
+                                        <b>@Ib.Kr(o.Amount) @Ib.Cur</b>
+                                    </button>
+                                    <div class="ib-ny-fb" inert="@(!isOpen)"><div>@Rows(o, false)</div></div>
+                                }
+                            </section>
+                        }
+                    </div>
+                    }
+                    <aside class="ib-ny-side num" aria-label="I alt">
+                        <p class="ib-ny-lab">I alt</p>
+                        <p class="ib-ny-big">@Ib.Kr(B.Sum) <span>@Ib.Cur</span></p>
+                        <dl class="ib-ny-dl">
+                            <div><dt>Linjer</dt><dd>@B.N</dd></div>
+                            <div><dt>Antal</dt><dd>@B.Qty @Ib.Unit</dd></div>
+                            <div><dt>Ordrer</dt><dd>@B.Orders.Count</dd></div>
+                        </dl>
+                        <FrigivNotes B="B" Failed="failed" />
+                        @Acts
+                    </aside>
+                </div>
+            }
+        </div>
+        @* PROTO kvittering (?k=1..3): what the release came to once freight and
+           duty are known. 1 Pr. ordre and 2 Pr. linje keep the two fields: the
+           figures on the left, the sum and the shipment on the right. 3 is the
+           centred receipt with the sum taken apart. Without k: the receipt as built. *@
+        @if (Kvit is 1 or 2)
+        {
+        <div class="ib-dlg-done ib-nk" inert="@(!Done)">
+            @if (Done)
+            {
+                <header class="ib-nk-top" role="status">
+                    <span class="ib-seal" aria-hidden="true">
+                        <svg viewBox="0 0 64 64" width="64" height="64" fill="none">
+                            <circle class="ib-seal-bg" cx="32" cy="32" r="30" />
+                            <circle class="ib-seal-ring" cx="32" cy="32" r="30" pathLength="1" />
+                            <path class="ib-seal-tick" d="M21 33.5l7.5 7.5L43.5 25" pathLength="1" />
+                        </svg>
+                    </span>
+                    <div>
+                        <h2 class="ib-dlg-h" id="ib-ny-h2">Frigivet til lagersystemet</h2>
+                        <p class="ib-dlg-p num">@B.N @B.Linjer · @B.Qty @Ib.Unit · @B.Orders.Count @B.Ordrer</p>
+                    </div>
+                </header>
+                <div class="ib-ny-two">
+                    <div class="ib-ny-vs ib-ny-scroll ib-nk-box" tabindex="0" role="group" aria-label="@(Kvit == 1 ? "Resultat pr. ordre" : "Resultat pr. linje")">
+                        @if (Kvit == 1)
+                        {
+                            <table class="ib-nk-t num">
+                                <thead><tr><th scope="col">Ordre</th><th scope="col" class="r">Linjer</th><th scope="col" class="r">Varer</th><th scope="col" class="r">Fragt</th><th scope="col" class="r">Told</th><th scope="col" class="r">Landet</th></tr></thead>
+                                <tbody>
+                                    @for (var i = 0; i < B.Orders.Count; i++)
+                                    {
+                                        var o = B.Orders[i]; var c = costs[i];
+                                        <tr>
+                                            <th scope="row"><span class="ib-nk-ok">@Icons.Tick</span> Ordre @o.No</th>
+                                            <td class="r">@o.Lines</td>
+                                            <td class="r">@Ib.Kr(o.Amount)</td>
+                                            <td class="r">@Ib.Kr(c.Sum(x => x.Fragt))</td>
+                                            <td class="r">@Ib.Kr(c.Sum(x => x.Told))</td>
+                                            <td class="r ib-nk-l">@Ib.Kr(c.Sum(x => x.Landed))</td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        }
+                        else
+                        {
+                            <div class="ib-nk-cols num" aria-hidden="true"><span>Lp</span><span>Varenavn</span><span>Varer</span><span>Fragt</span><span>Told</span><span>Kostpris/stk.</span></div>
+                            @for (var i = 0; i < B.Orders.Count; i++)
+                            {
+                                var o = B.Orders[i]; var c = costs[i];
+                                <section>
+                                    <h3 class="ib-kb-oh num"><span class="ib-nk-ok">@Icons.Tick</span> <span>Ordre @o.No</span><span class="ib-kb-om">@o.Lines @(o.Lines == 1 ? "linje" : "linjer") · @o.Qty @Ib.Unit</span><b>@Ib.Kr(c.Sum(x => x.Landed)) @Ib.Cur</b></h3>
+                                    <ul class="ib-nk-rows num">
+                                        <Virtualize Items="c" Context="x" ItemSize="32" OverscanCount="6" SpacerElement="li">
+                                            <li @key="x.R.Lp">
+                                                <span class="ib-kb-lp">@x.R.Lp</span>
+                                                <span class="ib-kb-n" title="@x.R.Name">@x.R.Name</span>
+                                                <span>@Ib.Kr(x.R.Amount)</span>
+                                                <span>@Ib.Kr(x.Fragt)</span>
+                                                <span title="Toldsats @((x.Rate * 100).ToString("0.#").Replace('.', ',')) %">@(x.Told == 0 ? "—" : Ib.Kr(x.Told))</span>
+                                                <span class="ib-nk-l">@Ib.Kr(x.Landed / Math.Max(1, x.R.Qty))</span>
+                                            </li>
+                                        </Virtualize>
+                                    </ul>
+                                </section>
+                            }
+                        }
+                    </div>
+                    <aside class="ib-ny-side num" aria-label="Landet pris">
+                        <p class="ib-ny-lab">Landet pris i alt</p>
+                        <p class="ib-ny-big">@Ib.Kr(Landed) <span>@Ib.Cur</span></p>
+                        <dl class="ib-ny-dl">
+                            <div><dt>Varer</dt><dd>@Ib.Kr(B.Sum)</dd></div>
+                            <div><dt>Fragt</dt><dd>@Ib.Kr(Fragt)</dd></div>
+                            <div><dt>Told</dt><dd>@Ib.Kr(Told)</dd></div>
+                        </dl>
+                        @Ship
+                        <button type="button" class="ck-btn ck-primary ib-dlg-close" data-esc @ref="doneBtn" @onclick="Close">Færdig</button>
+                    </aside>
+                </div>
+            }
+        </div>
+        }
+        else if (Kvit == 3)
+        {
+        <div class="ib-dlg-done" inert="@(!Done)">
+            <div class="ib-dlg-rec" role="status">
+                @if (Done)
+                {
+                    <span class="ib-seal" aria-hidden="true">
+                        <svg viewBox="0 0 64 64" width="64" height="64" fill="none">
+                            <circle class="ib-seal-bg" cx="32" cy="32" r="30" />
+                            <circle class="ib-seal-ring" cx="32" cy="32" r="30" pathLength="1" />
+                            <path class="ib-seal-tick" d="M21 33.5l7.5 7.5L43.5 25" pathLength="1" />
+                        </svg>
+                    </span>
+                    <h2 class="ib-dlg-h" id="ib-ny-h2">Frigivet til lagersystemet</h2>
+                    <p class="ib-kb-big num">@Ib.Kr(Landed) <span>@Ib.Cur</span></p>
+                    <p class="ib-dlg-p num">Landet pris · @B.N @B.Linjer · @B.Qty @Ib.Unit · @B.Orders.Count @B.Ordrer</p>
+                    <div class="ib-nk-pair">
+                        <dl class="ib-kb-rec num">
+                            <div><dt>Varer</dt><dd><b>@Ib.Kr(B.Sum) @Ib.Cur</b></dd></div>
+                            <div><dt>Fragt</dt><dd><b>@Ib.Kr(Fragt) @Ib.Cur</b></dd></div>
+                            <div><dt>Told</dt><dd><b>@Ib.Kr(Told) @Ib.Cur</b></dd></div>
+                        </dl>
+                        <div class="ib-kb-rec ib-nk-shipc num">@Ship</div>
+                    </div>
+                }
+            </div>
+            <button type="button" class="ck-btn ck-primary ib-dlg-close" data-esc @ref="doneBtn" @onclick="Close">Færdig</button>
+        </div>
+        }
+        else
+        {
+        <div class="ib-dlg-done" inert="@(!Done)">
+            <div class="ib-dlg-rec" role="status">
+                @if (Done)
+                {
+                    <span class="ib-seal" aria-hidden="true">
+                        <svg viewBox="0 0 64 64" width="64" height="64" fill="none">
+                            <circle class="ib-seal-bg" cx="32" cy="32" r="30" />
+                            <circle class="ib-seal-ring" cx="32" cy="32" r="30" pathLength="1" />
+                            <path class="ib-seal-tick" d="M21 33.5l7.5 7.5L43.5 25" pathLength="1" />
+                        </svg>
+                    </span>
+                    <h2 class="ib-dlg-h" id="ib-ny-h2">Frigivet til lagersystemet</h2>
+                    <p class="ib-kb-big num">@Ib.Kr(B.Sum) <span>@Ib.Cur</span></p>
+                    <p class="ib-dlg-p num">@B.N @B.Linjer · @B.Qty @Ib.Unit</p>
+                    <dl class="ib-kb-rec num">
+                        @foreach (var o in B.Orders)
+                        {
+                            <div><dt>@Icons.Tick Ordre @o.No</dt><dd><span>@o.Lines @(o.Lines == 1 ? "linje" : "linjer") · @o.Qty @Ib.Unit</span><b>@Ib.Kr(o.Amount) @Ib.Cur</b></dd></div>
+                        }
+                    </dl>
+                }
+            </div>
+            <button type="button" class="ck-btn ck-primary ib-dlg-close" data-esc @ref="doneBtn" @onclick="Close">Færdig</button>
+        </div>
+        }
+    </div>
+    @Chrome
+</dialog>
+
+@code {
+    [Parameter] public int Look { get; set; } = 2;
+    [Parameter] public int Kvit { get; set; }
+
+    // PROTO: freight and duty are made up. Freight is 5,2 % of the goods; the
+    // duty rate follows the line (0, 2,7 or 4,5 %) and is taken of goods plus
+    // freight, as customs value is.
+    private record Cost(OrderRow R, decimal Fragt, decimal Rate, decimal Told) { public decimal Landed => R.Amount + Fragt + Told; }
+    private static Cost Of(OrderRow r)
+    {
+        var f = Math.Round(r.Amount * 0.052m, 2);
+        var rate = (r.Lp % 3) switch { 0 => 0m, 1 => 0.027m, _ => 0.045m };
+        return new(r, f, rate, Math.Round((r.Amount + f) * rate, 2));
+    }
+    private List<List<Cost>> costs = [];
+    private decimal Fragt, Told;
+    private decimal Landed => B.Sum + Fragt + Told;
+    protected override void OnParametersSet()
+    {
+        costs = B.Orders.Select(o => o.Rows.Select(Of).ToList()).ToList();
+        Fragt = costs.Sum(c => c.Sum(x => x.Fragt)); Told = costs.Sum(c => c.Sum(x => x.Told));
+    }
+    private static readonly RenderFragment Ship = __builder =>
+    {
+        <dl class="ib-nk-ship">
+            <div><dt>Fragtmand</dt><dd>DSV Road</dd></div>
+            <div><dt>Fragtbrev</dt><dd>7340 2219 08</dd></div>
+            <div><dt>Kolli</dt><dd>3 paller · 412 kg</dd></div>
+            <div><dt>Forventet ankomst</dt><dd>14. dec. 2026</dd></div>
+        </dl>
+    };
+    private int step;
+    private readonly HashSet<int> unfolded = [];
+
+    private string S(int i) => Done || (Busy && i < step) ? "ok" : Busy && i == step ? "now" : "wait";
+    // 7 is an accordion: one order open at a time, the first from the start.
+    private void Toggle(int no)
+    {
+        var was = unfolded.Contains(no);
+        if (Look == 7) unfolded.Clear();
+        if (was) unfolded.Remove(no); else unfolded.Add(no);
+    }
+    protected override void OnInitialized() { if (Look == 7 && B.Orders.Count > 0) unfolded.Add(B.Orders[0].No); }
+
+    private static readonly MarkupString Mark = new("""<span class="ib-fl-mark" aria-hidden="true"><svg viewBox="0 0 20 20" width="20" height="20" fill="none"><path d="M6 10.4l2.7 2.7L14 7.6" pathLength="1" /></svg></span>""");
+    private static readonly MarkupString Chev = new("""<svg class="ib-ny-chev" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5"/></svg>""");
+
+    private static RenderFragment Tag(OrderRow r) => __builder =>
+    {
+        if (r.Diff is { } d) { <span class="ib-tag" data-tone="warn">Pris @Ib.Signed(d)</span> }
+    };
+
+    private static RenderFragment Rows(OrderSum o, bool onlyOff) => __builder =>
+    {
+        <ul class="ib-kb-rows num">
+            @foreach (var r in o.Rows.Where(r => !onlyOff || r.Diff is not null))
+            {
+                <li>
+                    <span class="ib-kb-lp">@r.Lp</span>
+                    <span class="ib-kb-n" title="@r.Name">@r.Name</span>
+                    <span>@Tag(r)</span>
+                    <span class="ib-kb-r">@r.Qty @Ib.Unit</span>
+                    <span class="ib-kb-r ib-kb-a">@Ib.Kr(r.Amount)</span>
+                </li>
+            }
+        </ul>
+    };
+
+    private RenderFragment Acts => __builder =>
+    {
+        var count = Math.Max(1, B.Orders.Count);
+        <div class="ib-dlg-acts">
+            <button type="button" class="ck-btn ck-ghost" autofocus data-esc aria-disabled="@(Busy ? "true" : null)" @onclick="Close">Annullér</button>
+            <button type="button" class="ck-btn ck-primary ib-go" aria-disabled="@(Busy ? "true" : null)" @onclick="e => Release(e.ShiftKey)">
+                @if (Busy) { <span class="ib-spin" aria-hidden="true"></span> <span>Ordre @(Math.Min(step + 1, count)) af @count…</span> }
+                else { <span>@(failed ? "Prøv igen" : $"Frigiv {B.N} {B.Linjer}")</span> }
+            </button>
+        </div>
+    };
+
+    protected override async Task Work()
+    {
+        var count = Math.Max(1, B.Orders.Count);
+        for (step = 0; step < count; step++)
+        {
+            StateHasChanged();
+            await Task.Delay(800);
+        }
+        StateHasChanged();
+        await Task.Delay(500);
+    }
+}
