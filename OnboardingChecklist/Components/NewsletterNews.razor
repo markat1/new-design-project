@@ -7,7 +7,7 @@
         <h3 class="nb-news-h">Nyt i @span<span>@Newsletter.Tally(items.Length)</span></h3>
         @if (items.Length == 0)
         {
-            <p class="nb-news-none">Ingen nyheder endnu — de vælges i trin 2.</p>
+            <p class="nb-news-none">Ingen nyheder endnu — de vælges i trin 1.</p>
         }
         @foreach (var group in items.GroupBy(i => i.Group))
         {
@@ -16,7 +16,7 @@
                 <ul>
                     @foreach (var item in group)
                     {
-                        <li><span class="nb-news-q">@Newsletter.Name(item.Quarter)</span>@item.Text</li>
+                        <li><span class="nb-news-q">@Newsletter.MonthShort(item.Month)</span>@item.Text</li>
                     }
                 </ul>
             </div>

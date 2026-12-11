@@ -363,6 +363,7 @@ public class MailDraft
     {
         Reset();
         Newsletter.Active = newsletter;
+        StepKey = Content.Tasks[0].Key;
         Started = true;
         FocusNext = true;
         NotifyChanged();

@@ -1,0 +1,74 @@
+@namespace OnboardingChecklist.Components
+@using Microsoft.AspNetCore.Components.WebAssembly.Hosting
+@implements IAsyncDisposable
+@inject IJSRuntime JS
+@inject Microsoft.AspNetCore.Components.WebAssembly.Hosting.IWebAssemblyHostEnvironment Env
+
+@* PROTO periode: the picker over the ways to choose a newsletter's period.
+   Development only: anywhere else it draws nothing and the step keeps its
+   own control. Delete this folder, the proto-* files in wwwroot and the
+   fenced block in NewsletterFields.razor to take it out. *@
+@if (Env.IsDevelopment())
+{
+    <link rel="stylesheet" href="css/proto-picker.css" />
+    <link rel="stylesheet" href="css/proto-periode.css?v=1796960368" />
+    <nav class="proto-picker" data-position="top" aria-label="Prototype variants">
+        <span class="proto-picker-highlight" aria-hidden="true"></span>
+        @for (var i = 1; i <= Names.Length; i++)
+        {
+            var k = i;
+            <button type="button" class="proto-picker-item" data-active="@(k == Mode)" aria-current="@(k == Mode ? "true" : null)" @onclick="() => Go(k)">@Names[k - 1]</button>
+        }
+        <span class="proto-picker-divider" aria-hidden="true"></span>
+        <button type="button" class="proto-picker-item proto-picker-replay" aria-label="Replay animation (R)" @onclick="Replay">↻</button>
+    </nav>
+}
+
+@code {
+    public static readonly string[] Names = ["Kvartaler + felter", "Måneder", "Felter først", "Søjler"];
+
+    /// 1 is the step as it is built. Static, so it outlives a change of step.
+    public static int Mode { get; private set; } = 1;
+
+    /// The step redraws itself when the variant, or the period, changed.
+    [Parameter] public EventCallback Changed { get; set; }
+
+    private IJSObjectReference? js;
+    private DotNetObjectReference<PeriodPicker>? self;
+
+    [JSInvokable] public Task Go(int i)
+    {
+        if (i < 1 || i > Names.Length || i == Mode) return Task.CompletedTask;
+        Mode = i;
+        StateHasChanged();
+        return Changed.InvokeAsync();
+    }
+
+    [JSInvokable] public Task Step(int by) => Go((Mode - 1 + by + Names.Length) % Names.Length + 1);
+
+    [JSInvokable] public Task Replay()
+    {
+        Newsletter.SetFrom(0);
+        Newsletter.SetTo(2);
+        return Changed.InvokeAsync();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!Env.IsDevelopment()) return;
+        js ??= await JS.InvokeAsync<IJSObjectReference>("import", "./js/proto-picker.js");
+        if (self is null)
+        {
+            self = DotNetObjectReference.Create(this);
+            await js.InvokeVoidAsync("picker", null, self, Names.Length);
+        }
+        await js.InvokeVoidAsync("pickerMove");
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        try { if (js is not null) { await js.InvokeVoidAsync("picker", null, null, 0); await js.DisposeAsync(); } }
+        catch (JSDisconnectedException) { }
+        self?.Dispose();
+    }
+}

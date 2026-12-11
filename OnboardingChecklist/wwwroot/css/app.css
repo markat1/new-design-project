@@ -2131,14 +2131,15 @@ body {
 .nb-tools button:disabled { color: var(--ink-3); cursor: default; }
 .nb-tools button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 3px; }
 
-/* The quarters: four joined cells that fill from the left to the chosen end.
-   Joined, because the choice is a stretch of time and not four separate
-   things; the cards under them are separate, because the groups are. */
+/* The quarters: four joined cells, the fast way to fill in the two fields
+   under them. Joined, because a period is a stretch of time and not four
+   separate things; the cards further down are separate, because the groups are. */
 .nb-qs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .nb-qc {
   position: relative; display: grid; gap: 2px; align-content: start;
   padding: 10px 14px 11px; margin-left: -1px;
   border: 1px solid var(--line-2); background: var(--surface);
+  font: inherit; text-align: left; color: var(--ink-1);
   cursor: pointer; touch-action: manipulation;
   transition: border-color 130ms ease, background-color 130ms ease;
 }
@@ -2149,14 +2150,28 @@ body {
 .nb-qc-n { margin-top: 4px; font-size: 12px; line-height: 16px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
 .nb-qc-n[data-none] { color: var(--ink-3); }
 /* Above its neighbours, so the blue edge it shares with a grey one wins. */
-.nb-qc[data-on] { z-index: 1; border-color: var(--accent); background: var(--accent-soft); }
-.nb-qc[data-on] b { color: var(--accent); }
-.nb-qc[data-end]::before { content: "til og med"; position: absolute; top: 12px; right: 12px; font-size: 11px; line-height: 16px; color: var(--accent); }
-.nb-qc:has(input:focus-visible) { z-index: 2; outline: 2px solid var(--accent); outline-offset: 2px; }
-@media (hover: hover) and (pointer: fine) { .nb-qc:not([data-on]):hover { background: var(--sunk); } }
+.nb-qc[aria-pressed="true"] { z-index: 1; border-color: var(--accent); background: var(--accent-soft); }
+.nb-qc[aria-pressed="true"] b, .nb-qc[aria-pressed="mixed"] b { color: var(--accent); }
+/* Partly inside a period set by hand: the blue edge without the fill, and a word for it. */
+.nb-qc[aria-pressed="mixed"] { z-index: 1; border-color: var(--accent); border-style: dashed; }
+.nb-qc[aria-pressed="mixed"]::before { content: "delvist"; position: absolute; top: 12px; right: 12px; font-size: 11px; line-height: 16px; color: var(--accent); }
+.nb-qc:focus-visible { z-index: 2; outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (hover: hover) and (pointer: fine) { .nb-qc[aria-pressed="false"]:hover { background: var(--sunk); } }
+
+/* From and to, to the month: two short fields with a dash between them. */
+.nb-range { display: flex; align-items: end; gap: 10px; margin-top: 6px; }
+.nb-range-f { flex: 0 1 180px; min-width: 0; }
+.nb-range-f .f-label { font-size: 12px; font-weight: 400; color: var(--ink-3); margin-bottom: 4px; }
+.nb-range-dash { line-height: 44px; color: var(--ink-3); }
+/* The app's field, with its own arrow in place of the browser's. */
+.nb-sel {
+  appearance: none; cursor: pointer; padding-right: 34px; font-variant-numeric: tabular-nums;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12' fill='none' stroke='%23777' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 4.5 6 7.5 9 4.5'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 12px center;
+}
 
 /* The news the choices leave: the recipients' table with other columns. */
-.nb-t-q { width: 76px; font-variant-numeric: tabular-nums; }
+.nb-t-q { width: 104px; font-variant-numeric: tabular-nums; }
 .nb-t-g { width: 150px; color: var(--ink-2); }
 .pick-t.nb-t th:last-child, .pick-t.nb-t td:last-child { width: auto; }
 
@@ -2167,7 +2182,7 @@ body {
 .nb-news-g + .nb-news-g { margin-top: 12px; }
 .nb-news h4 { margin: 0 0 2px; font-size: 13px; font-weight: 600; }
 .nb-news ul { list-style: none; margin: 0; padding: 0; }
-.nb-news li { display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 8px; color: var(--ink-2); }
+.nb-news li { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 8px; color: var(--ink-2); }
 .nb-news-q { font-size: 12px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
 .nb-news-none { margin: 0; color: var(--ink-3); font-style: italic; }
 

@@ -1,0 +1,56 @@
+/* PROTO periode: three other ways to choose a newsletter's period. Loaded by
+   the picker, in development only. The app's own tokens throughout. */
+
+.pp-span { justify-self: end; font-size: 12px; line-height: 20px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.nb-q:has(.pp-span) { grid-template-columns: auto minmax(0, 1fr) auto; }
+.nb-q:has(.pp-span) > :not(legend, .nb-q-s, .pp-span) { grid-column: 1 / -1; }
+
+/* ---- 2 Måneder ---- */
+.pp-months { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.pp-q { display: grid; gap: 6px; min-width: 0; }
+.pp-q-h, .pp-m, .pp-chip, .pp-bar, .pp-qbtn { font: inherit; color: var(--ink-1); cursor: pointer; touch-action: manipulation; }
+.pp-q-h { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; min-height: 32px; padding: 0 4px; border: 0; border-radius: 6px; background: none; transition: background-color 130ms ease; }
+.pp-q-h b { font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.pp-q-h span { font-size: 12px; color: var(--ink-3); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.pp-q-h[aria-pressed="true"] b { color: var(--accent); }
+.pp-q-m { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.pp-m { min-height: 44px; margin-left: -1px; padding: 0 4px; border: 1px solid var(--line-2); background: var(--surface); font-size: 13px; transition: border-color 130ms ease, background-color 130ms ease; }
+.pp-m:first-child { margin-left: 0; border-radius: 9px 0 0 9px; }
+.pp-m:last-child { border-radius: 0 9px 9px 0; }
+.pp-m[aria-pressed="true"] { position: relative; z-index: 1; border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+.pp-m[data-first], .pp-m[data-last] { background: var(--accent); color: #fff; }
+.pp-q-h:focus-visible, .pp-m:focus-visible, .pp-chip:focus-visible, .pp-bar:focus-visible, .pp-qbtn:focus-visible { position: relative; z-index: 2; outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* ---- 3 Felter først ---- */
+.pp-row { display: flex; flex-wrap: wrap; align-items: end; gap: 12px 24px; }
+.pp-row .nb-range { margin-top: 0; flex: 0 1 370px; }
+.pp-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-height: 44px; }
+.pp-chips-l { margin-right: 4px; font-size: 12px; color: var(--ink-3); }
+.pp-chip { position: relative; min-height: 30px; padding: 0 11px; border: 1px solid var(--line-2); border-radius: 15px; background: var(--surface); font-size: 13px; font-variant-numeric: tabular-nums; transition: border-color 130ms ease, background-color 130ms ease; }
+.pp-chip::after { content: ""; position: absolute; inset: -7px -3px; }
+.pp-chip[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+
+/* ---- 4 Søjler ---- */
+.pp-chart { padding: 12px 12px 8px; border: 1px solid var(--line-2); border-radius: 11px; background: var(--surface); }
+.pp-bars { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); }
+.pp-bar { display: grid; grid-template-rows: 16px 36px auto; align-items: end; justify-items: center; gap: 3px; padding: 4px 0 6px; border: 0; background: none; transition: background-color 130ms ease; }
+.pp-bar:nth-child(3n + 1):not(:first-child) { box-shadow: -1px 0 0 var(--line); }
+.pp-bar-n { font-size: 11px; line-height: 16px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.pp-bar-b { width: min(22px, 60%); min-height: 2px; border-radius: 3px 3px 0 0; background: var(--line-2); transition: background-color 130ms ease; }
+.pp-bar-l { font-size: 12px; line-height: 16px; color: var(--ink-3); }
+.pp-bar[aria-pressed="true"] { background: var(--accent-soft); }
+.pp-bar[aria-pressed="true"] .pp-bar-b { background: var(--accent); }
+.pp-bar[aria-pressed="true"] .pp-bar-l, .pp-bar[aria-pressed="true"] .pp-bar-n { color: var(--accent); }
+.pp-bar[data-first] { border-radius: 7px 0 0 7px; }
+.pp-bar[data-last] { border-radius: 0 7px 7px 0; }
+.pp-bar[data-first][data-last] { border-radius: 7px; }
+.pp-qrow { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-top: 6px; padding-top: 8px; border-top: 1px solid var(--line); }
+.pp-qbtn { min-height: 30px; border: 0; border-radius: 6px; background: none; font-size: 13px; font-weight: 600; color: var(--ink-2); font-variant-numeric: tabular-nums; transition: background-color 130ms ease; }
+.pp-qbtn[aria-pressed="true"] { color: var(--accent); }
+
+@media (hover: hover) and (pointer: fine) {
+  .pp-q-h:hover, .pp-qbtn:hover { background: var(--sunk); }
+  .pp-m[aria-pressed="false"]:hover, .pp-chip[aria-pressed="false"]:hover, .pp-bar[aria-pressed="false"]:hover { background: var(--sunk); }
+}
+@media (max-width: 760px) { .pp-months { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (prefers-reduced-motion: reduce) { .pp-q-h, .pp-m, .pp-chip, .pp-bar, .pp-bar-b, .pp-qbtn { transition: none; } }

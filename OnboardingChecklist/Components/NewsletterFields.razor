@@ -1,31 +1,70 @@
 @inject MailDraft S
 
-@* The newsletter's own step: up to which quarter, and which product groups.
+@* The newsletter's own step: which period, and which product groups.
    Both show what they would bring before they are chosen, and the list under
    them is the answer — the news that is left is the news that is sent. *@
 
+@* PROTO periode ↓ — the picker and the other ways to choose the period.
+   Take out: this block down to the arrow up, keeping the fieldset in "else". *@
+<PeriodPicker Changed="StateHasChanged" />
+@if (PeriodPicker.Mode > 1)
+{
+    <PeriodVariants Mode="PeriodPicker.Mode" Set="Set" />
+}
+else
+{
 <fieldset class="nb-q">
-    <legend>Kvartaler</legend>
-    <span class="nb-q-s">Til og med det, du vælger</span>
+    <legend>Periode</legend>
+    <span class="nb-q-s">Klik et kvartal, og et til for at tage alt imellem med</span>
 
-    @* One track, not four ticks: press the last quarter that is with, and it
-       fills from the first. A period with a hole in it cannot be made. *@
+    @* The quarters are the fast way to fill in the two fields under them:
+       one press is a quarter, a second press stretches it to there. What
+       they light up is read back from the fields, so a period typed by hand
+       shows here too — a quarter only partly inside it is ringed, not filled. *@
     <div class="nb-qs">
         @for (var q = 0; q < Newsletter.Quarters; q++)
         {
             var quarter = q;
             var n = Newsletter.InQuarter(quarter);
-            <label class="nb-qc" data-on="@(quarter <= Newsletter.End ? "" : null)" data-end="@(quarter == Newsletter.End ? "" : null)">
-                <input type="radio" class="sr-only" name="nb-quarter" checked="@(quarter == Newsletter.End)"
-                       aria-label="Til og med @Newsletter.Name(quarter), @Newsletter.MonthsOf(quarter)"
-                       @onchange="() => Set(() => Newsletter.End = quarter)" />
+            var covers = Newsletter.Covers(quarter);
+            <button type="button" class="nb-qc" aria-pressed="@(covers == 2 ? "true" : covers == 1 ? "mixed" : "false")"
+                    aria-label="@Newsletter.Name(quarter), @Newsletter.MonthsOf(quarter)"
+                    @onclick="() => Set(() => Newsletter.PickQuarter(quarter))">
                 <b>@Newsletter.Name(quarter)</b>
                 <span class="nb-qc-m">@Newsletter.MonthsOf(quarter)</span>
                 <span class="nb-qc-n" data-none="@(n == 0 ? "" : null)">@(n == 0 ? "Intet nyt" : Newsletter.Tally(n))</span>
-            </label>
+            </button>
         }
     </div>
+
+    @* The answer itself, to the month. A select and not a date field: there
+       are twelve months to choose from, and a list of twelve cannot be typed wrong. *@
+    <div class="nb-range">
+        <label class="nb-range-f">
+            <span class="f-label">Fra</span>
+            <select class="f-input nb-sel" @onchange="e => Set(() => Newsletter.SetFrom(int.Parse((string)e.Value!)))">
+                @for (var m = 0; m < Newsletter.MonthCount; m++)
+                {
+                    var month = m;
+                    <option value="@month" selected="@(month == Newsletter.From)">@Newsletter.MonthName(month)</option>
+                }
+            </select>
+        </label>
+        <span class="nb-range-dash" aria-hidden="true">–</span>
+        <label class="nb-range-f">
+            <span class="f-label">Til og med</span>
+            <select class="f-input nb-sel" @onchange="e => Set(() => Newsletter.SetTo(int.Parse((string)e.Value!)))">
+                @for (var m = 0; m < Newsletter.MonthCount; m++)
+                {
+                    var month = m;
+                    <option value="@month" selected="@(month == Newsletter.To)">@Newsletter.MonthName(month)</option>
+                }
+            </select>
+        </label>
+    </div>
 </fieldset>
+}
+@* PROTO periode ↑ *@
 
 <fieldset class="nb-q">
     <legend>Produktgrupper</legend>
@@ -72,7 +111,7 @@
     <p class="pick-none-yet">
         @(Newsletter.Count == 0
             ? "Ingen produktgruppe valgt endnu. Vælg en ovenfor, så står nyhederne her."
-            : $"De valgte grupper har intet nyt i {Newsletter.Span}. Tag et kvartal mere med, eller vælg en anden gruppe.")
+            : $"De valgte grupper har intet nyt i {Newsletter.Span}. Gør perioden længere, eller vælg en anden gruppe.")
     </p>
 }
 else
@@ -80,7 +119,7 @@ else
     <table class="pick-t nb-t">
         <thead>
             <tr>
-                <th scope="col" class="nb-t-q">Kvartal</th>
+                <th scope="col" class="nb-t-q">Måned</th>
                 <th scope="col" class="nb-t-g">Produktgruppe</th>
                 <th scope="col">Nyhed</th>
             </tr>
@@ -89,7 +128,7 @@ else
             @foreach (var item in shown)
             {
                 <tr @key="item.Text">
-                    <td class="nb-t-q">@Newsletter.Name(item.Quarter)</td>
+                    <td class="nb-t-q">@Newsletter.MonthName(item.Month)</td>
                     <td class="nb-t-g">@item.Group</td>
                     <td class="pick-t-name" title="@item.Text">@item.Text</td>
                 </tr>
@@ -111,6 +150,7 @@ else
         change();
         S.Errors.Remove(Newsletter.StepKey);
         S.NotifyChanged();
+        StateHasChanged(); // PROTO periode: a variant is a child, and its press redraws only itself
     }
 
 }

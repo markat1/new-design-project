@@ -1,0 +1,152 @@
+@namespace OnboardingChecklist.Components
+
+@* PROTO periode: three other ways to choose the period. All of them write the
+   same two months the built control does (Newsletter.From / To). *@
+
+@if (Mode == 2)
+{
+    @* Måneder: one control. Twelve months under their quarters; a month and
+       then another is a stretch, a quarter's name is its three. *@
+    <fieldset class="nb-q">
+        <legend>Periode</legend>
+        <span class="nb-q-s">Klik en måned, og en til for at tage alt imellem med</span>
+        <span class="pp-span">@Newsletter.Span</span>
+        <div class="pp-months">
+            @for (var q = 0; q < Newsletter.Quarters; q++)
+            {
+                var quarter = q;
+                var covers = Newsletter.Covers(quarter);
+                <div class="pp-q">
+                    <button type="button" class="pp-q-h" aria-pressed="@(covers == 2 ? "true" : "false")" @onclick="() => Set(() => Quarter(quarter))">
+                        <b>@Newsletter.Name(quarter)</b>
+                        <span>@Tally(Enumerable.Range(quarter * 3, 3).Sum(Count))</span>
+                    </button>
+                    <div class="pp-q-m">
+                        @for (var m = quarter * 3; m < quarter * 3 + 3; m++)
+                        {
+                            var month = m;
+                            <button type="button" class="pp-m" aria-pressed="@(In(month) ? "true" : "false")"
+                                    data-first="@(month == Newsletter.From ? "" : null)" data-last="@(month == Newsletter.To ? "" : null)"
+                                    aria-label="@Newsletter.MonthName(month)" @onclick="() => Set(() => Month(month))">
+                                @Newsletter.MonthShort(month)
+                            </button>
+                        }
+                    </div>
+                </div>
+            }
+        </div>
+    </fieldset>
+}
+else if (Mode == 3)
+{
+    @* Felter først: the two fields are the control, and the quarters are a
+       row of small shortcuts beside them. *@
+    <fieldset class="nb-q">
+        <legend>Periode</legend>
+        <div class="pp-row">
+            <div class="nb-range">
+                <label class="nb-range-f">
+                    <span class="f-label">Fra</span>
+                    <select class="f-input nb-sel" @onchange="e => Set(() => Newsletter.SetFrom(int.Parse((string)e.Value!)))">
+                        @for (var m = 0; m < Newsletter.MonthCount; m++)
+                        {
+                            var month = m;
+                            <option value="@month" selected="@(month == Newsletter.From)">@Newsletter.MonthName(month)</option>
+                        }
+                    </select>
+                </label>
+                <span class="nb-range-dash" aria-hidden="true">–</span>
+                <label class="nb-range-f">
+                    <span class="f-label">Til og med</span>
+                    <select class="f-input nb-sel" @onchange="e => Set(() => Newsletter.SetTo(int.Parse((string)e.Value!)))">
+                        @for (var m = 0; m < Newsletter.MonthCount; m++)
+                        {
+                            var month = m;
+                            <option value="@month" selected="@(month == Newsletter.To)">@Newsletter.MonthName(month)</option>
+                        }
+                    </select>
+                </label>
+            </div>
+            <div class="pp-chips" role="group" aria-label="Hurtigvalg">
+                <span class="pp-chips-l">Hurtigvalg</span>
+                @for (var q = 0; q < Newsletter.Quarters; q++)
+                {
+                    var quarter = q;
+                    <button type="button" class="pp-chip" aria-pressed="@(Is(quarter * 3, quarter * 3 + 2) ? "true" : "false")"
+                            title="@Newsletter.MonthsOf(quarter)" @onclick="() => Set(() => Quarter(quarter))">@Newsletter.Name(quarter)</button>
+                }
+                <button type="button" class="pp-chip" aria-pressed="@(Is(0, Newsletter.MonthCount - 1) ? "true" : "false")"
+                        @onclick="() => Set(() => Range(0, Newsletter.MonthCount - 1))">Alle fire</button>
+            </div>
+        </div>
+    </fieldset>
+}
+else
+{
+    @* Søjler: the months as a small chart of how much news each one holds,
+       so the period is chosen by looking at where the news is. *@
+    var max = Math.Max(1, Enumerable.Range(0, Newsletter.MonthCount).Max(Count));
+    <fieldset class="nb-q">
+        <legend>Periode</legend>
+        <span class="nb-q-s">Søjlerne er nyheder pr. måned. Klik en måned, og en til for alt imellem</span>
+        <span class="pp-span">@Newsletter.Span</span>
+        <div class="pp-chart">
+            <div class="pp-bars">
+                @for (var m = 0; m < Newsletter.MonthCount; m++)
+                {
+                    var month = m;
+                    var n = Count(month);
+                    <button type="button" class="pp-bar" aria-pressed="@(In(month) ? "true" : "false")"
+                            data-first="@(month == Newsletter.From ? "" : null)" data-last="@(month == Newsletter.To ? "" : null)"
+                            aria-label="@Newsletter.MonthName(month), @Tally(n)" @onclick="() => Set(() => Month(month))">
+                        <span class="pp-bar-n">@(n == 0 ? "" : n.ToString())</span>
+                        <span class="pp-bar-b" style="height: @(n * 36 / max)px"></span>
+                        <span class="pp-bar-l">@Newsletter.MonthShort(month)</span>
+                    </button>
+                }
+            </div>
+            <div class="pp-qrow">
+                @for (var q = 0; q < Newsletter.Quarters; q++)
+                {
+                    var quarter = q;
+                    <button type="button" class="pp-qbtn" aria-pressed="@(Newsletter.Covers(quarter) == 2 ? "true" : "false")"
+                            @onclick="() => Set(() => Quarter(quarter))">@Newsletter.Name(quarter)</button>
+                }
+            </div>
+        </div>
+    </fieldset>
+}
+
+@code {
+    [Parameter] public int Mode { get; set; }
+
+    /// The step's own "a choice changed".
+    [Parameter, EditorRequired] public Action<Action> Set { get; set; } = default!;
+
+    private static bool In(int month) => month >= Newsletter.From && month <= Newsletter.To;
+    private static bool Is(int from, int to) => Newsletter.From == from && Newsletter.To == to;
+
+    private static void Range(int from, int to)
+    {
+        Newsletter.SetFrom(0);
+        Newsletter.SetTo(to);
+        Newsletter.SetFrom(from);
+    }
+
+    private static void Quarter(int quarter) => Range(quarter * 3, quarter * 3 + 2);
+
+    /// One month chosen and another pressed: from the one to the other.
+    /// Anything else: that month alone.
+    private static void Month(int month)
+    {
+        if (Newsletter.From == Newsletter.To && month != Newsletter.From)
+            Range(Math.Min(Newsletter.From, month), Math.Max(Newsletter.From, month));
+        else Range(month, month);
+    }
+
+    /// News in a month for the chosen groups, or for all before any is chosen.
+    private static int Count(int month) =>
+        Newsletter.Items.Count(i => i.Month == month && (Newsletter.Count == 0 || Newsletter.Has(i.Group)));
+
+    private static string Tally(int n) => n == 0 ? "Intet nyt" : Newsletter.Tally(n);
+}
