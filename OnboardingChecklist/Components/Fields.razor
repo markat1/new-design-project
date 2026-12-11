@@ -202,6 +202,12 @@
         </p>
     }
 
+    else if (TaskKey == Newsletter.StepKey)
+    {
+        @* The error is handed over, so the step redraws when "Gem og fortsæt" is refused. *@
+        <NewsletterFields Error="@S.Errors.GetValueOrDefault(Newsletter.StepKey)" />
+    }
+
     else if (TaskKey == "template")
     {
         @if (S.Langs.Length == 0)

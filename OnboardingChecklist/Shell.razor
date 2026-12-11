@@ -16,8 +16,15 @@
         <div class="side-new">
             <button type="button" class="btn btn-primary" id="side-new"
                     aria-haspopup="@(S.Started && !S.Untouched ? "dialog" : null)"
-                    @onclick="StartNew">
+                    @onclick="() => StartNew()">
                 @Icons.Plus Ny udsendelse
+            </button>
+            @* The second kind of send-out, and the quieter button: one primary
+               in the menu, and the price mail is what most days start with. *@
+            <button type="button" class="btn btn-outline" id="side-new-nb"
+                    aria-haspopup="@(S.Started && !S.Untouched ? "dialog" : null)"
+                    @onclick="() => StartNew(true)">
+                @Icons.Plus Nyt nyhedsbrev
             </button>
         </div>
 
@@ -33,7 +40,7 @@
 
             @if (S.Started)
             {
-                var open = App.Page == AppPage.Quote;
+                var open = App.Page != AppPage.Sent;
 
                 @* The draft and its steps on one ground: without it, the draft and
                    three steps shared an edge and a spacing and read as four equal
@@ -43,7 +50,7 @@
                     <button type="button" class="side-draft-head"
                             data-active="@(open ? "" : null)"
                             aria-current="@(open ? "page" : null)"
-                            @onclick="() => Go(AppPage.Quote)">
+                            @onclick="() => Go(App.DraftPage)">
                         @Icons.Pencil
                         <span class="side-draft-txt">
                             <span class="side-draft-t" title="@S.Title">@S.Title</span>
@@ -67,6 +74,10 @@
         {
             <Mails />
         }
+        else if (App.Page == AppPage.Newsletter)
+        {
+            <NewNewsletter />
+        }
         else
         {
             <NewMail />
@@ -84,16 +95,17 @@
 
     /// One draft at a time. Only work gets a question; a draft nobody has
     /// changed is simply started again.
-    private async Task StartNew()
+    private async Task StartNew(bool newsletter = false)
     {
         if (S.Started && !S.Untouched && startOver is not null)
         {
-            await startOver.OpenAsync();
+            await startOver.OpenAsync(newsletter);
             return;
         }
 
-        App.Page = AppPage.Quote;
-        Store.StartDraft();
+        // The page first: starting the draft is what redraws.
+        App.Page = newsletter ? AppPage.Newsletter : AppPage.Quote;
+        Store.StartDraft(newsletter);
     }
 
     // The draft's name and size change as it is written, and the count changes

@@ -6,7 +6,10 @@ public static class Content
 {
     public const string Workspace = "Featherstonehaugh-Villanueva International Systems";
 
-    public static readonly TaskDef[] Tasks =
+    /// The draft's steps. A newsletter has one more than a price mail.
+    public static TaskDef[] Tasks => Newsletter.Steps(Base);
+
+    private static readonly TaskDef[] Base =
     [
         new("recipients", "Modtagere", true,
             "Hvem skal have den?",

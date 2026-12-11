@@ -9,7 +9,7 @@
    asked, and the text says what it costs. A native <dialog> — see
    app.dialog — so Escape and a click outside mean "keep it" for free. *@
 <dialog class="dlg" @ref="el" aria-labelledby="dlg-new-h" aria-describedby="dlg-new-b">
-    <h2 class="dlg-h" id="dlg-new-h">Start en ny udsendelse?</h2>
+    <h2 class="dlg-h" id="dlg-new-h">@(newsletter ? "Start et nyt nyhedsbrev?" : "Start en ny udsendelse?")</h2>
     <p class="dlg-b" id="dlg-new-b">
         Der er kun plads til én kladde ad gangen.
         @if (S.HasTitle)
@@ -34,20 +34,29 @@
     private string Count => S.Picked.Count == 0 ? ""
         : $" til {S.Picked.Count} {(S.Picked.Count == 1 ? "mail" : "mails")}";
 
-    public async Task OpenAsync() => await JS.InvokeVoidAsync("app.dialog.open", el);
+    /// What "start ny" will start: the button that asked decides.
+    private bool newsletter;
+
+    public async Task OpenAsync(bool newsletter = false)
+    {
+        this.newsletter = newsletter;
+        StateHasChanged();
+        await JS.InvokeVoidAsync("app.dialog.open", el);
+    }
 
     private async Task Discard()
     {
         await JS.InvokeVoidAsync("app.dialog.close", el);
-        App.Page = AppPage.Quote;
-        Store.StartDraft();
+        // The page first: starting the draft is what redraws.
+        App.Page = newsletter ? AppPage.Newsletter : AppPage.Quote;
+        Store.StartDraft(newsletter);
     }
 
     /// "Fortsæt kladden" goes to the draft, wherever it was pressed from.
     private async Task Keep()
     {
         await JS.InvokeVoidAsync("app.dialog.close", el);
-        App.Page = AppPage.Quote;
+        App.Page = App.DraftPage;
         S.NotifyChanged();
     }
 

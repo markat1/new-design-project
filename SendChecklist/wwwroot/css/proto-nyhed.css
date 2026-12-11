@@ -1,0 +1,129 @@
+/* PROTO nyhedsbrev: the two choices a newsletter adds to the Trinliste page
+   (product groups, time horizon), in four places (?n=1..4). Throwaway, loaded
+   only by /proto/nyhedsbrev. Uses the page's own tokens (.v2). */
+
+.nb label, .nb select { touch-action: manipulation; }
+.nb-stack { display: grid; gap: 28px; }
+
+/* A question inside a step: its name, then the control. */
+.nb-q { min-width: 0; margin: 0; padding: 0; border: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px 16px; align-items: baseline; }
+.nb-q legend { float: left; padding: 0; font-weight: 600; color: var(--ink); }
+.nb-q > :not(legend, .nb-tools) { grid-column: 1 / -1; }
+.nb-q-s { margin: -2px 0 0; font-size: 12px; line-height: 16px; color: var(--ink-3); }
+.nb-tools { display: flex; align-items: baseline; gap: 14px; margin: 0; font-size: 13px; color: var(--ink-3); }
+.nb-tools button { position: relative; padding: 0; border: 0; background: none; font-weight: 500; color: var(--accent); cursor: pointer; }
+.nb-tools button::after { content: ""; position: absolute; inset: -12px -7px; }
+.nb-tools button:disabled { color: var(--ink-3); opacity: 0.6; cursor: default; }
+.nb-tools button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 3px; }
+
+/* The horizon: four in a row, one always chosen. */
+.nb-seg { justify-self: start; display: inline-flex; gap: 2px; padding: 3px; border-radius: 10px; background: var(--raised); box-shadow: inset 0 0 0 1px var(--line); }
+.nb-seg label { position: relative; display: grid; place-items: center; min-height: 38px; padding: 0 16px; border-radius: 7px; font-weight: 500; color: var(--ink-2); white-space: nowrap; cursor: pointer; transition: color 130ms ease, background-color 130ms ease, box-shadow 130ms ease; }
+.nb-seg label::after { content: ""; position: absolute; inset: -3px 0; }
+.nb-seg label:has(input:checked) { background: var(--surface); color: var(--ink); box-shadow: 0 0 0 1px var(--line), 0 1px 2px rgb(16 24 40 / 0.08); }
+.nb-seg label:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+.nb-seg label:active span { transform: scale(0.97); }
+.nb-seg span { transition: transform 120ms var(--ease); }
+
+/* The groups: the marketing-list option, with a square to tick and what is new on the right. */
+.nb .nb-groups { display: grid; gap: 8px; }
+.nb-q[data-look="grid"] .nb-groups { grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); max-width: 920px; }
+.nb-q[data-look="list"] { max-width: 560px; }
+.nb-g { grid-template-columns: 20px minmax(0, 1fr) auto; }
+.nb-g:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); }
+.nb-g:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+.nb-box { display: grid; place-items: center; width: 16px; height: 16px; border-radius: 4px; border: 1.5px solid var(--line-2); color: #fff; transition: background-color 140ms, border-color 140ms; }
+.nb-box svg { opacity: 0; transform: scale(0.8); transition: opacity 120ms ease, transform 160ms var(--ease); }
+.nb-g:has(input:checked) .nb-box { background: var(--accent); border-color: var(--accent); }
+.nb-g:has(input:checked) .nb-box svg { opacity: 1; transform: none; }
+.nb-g .ck-option-t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nb-g-n { font-size: 12px; line-height: 16px; color: var(--ink-2); white-space: nowrap; }
+.nb-g-n[data-none] { color: var(--ink-3); }
+
+/* 3 I beskeden: two fields above the subject. The groups open as a menu of ticks. */
+.nb-set { display: grid; gap: 12px; max-width: 720px; }
+.nb-dd-f { position: relative; }
+.nb-dd { display: flex; align-items: center; justify-content: space-between; gap: 8px; text-align: left; cursor: pointer; }
+.nb-dd span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nb-dd span[data-none] { color: var(--ink-3); }
+.nb-dd:focus-visible { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in oklch, var(--accent) 25%, transparent); }
+.nb-chev { flex: none; color: var(--ink-3); transition: transform 160ms var(--ease); }
+.nb-dd[aria-expanded="true"] .nb-chev { transform: rotate(180deg); }
+.nb-sel { position: relative; display: block; }
+.nb-sel select { appearance: none; padding-right: 36px; cursor: pointer; }
+.nb-sel .nb-chev { position: absolute; right: 12px; top: 50%; margin-top: -8px; pointer-events: none; }
+.nb-scrim { position: fixed; inset: 0; z-index: 100; }
+.nb-pop { position: absolute; z-index: 101; top: calc(100% + 6px); left: 0; width: max(100%, 340px); max-height: min(420px, 60vh); overflow: auto; padding: 12px; border-radius: 12px; background: var(--surface); box-shadow: 0 0 0 1px rgb(16 24 40 / 0.08), 0 4px 10px -2px rgb(16 24 40 / 0.08), 0 16px 32px -8px rgb(16 24 40 / 0.16); transform-origin: top left; animation: nb-pop 160ms var(--ease) backwards; }
+@keyframes nb-pop { from { opacity: 0; transform: scale(0.97) translateY(-4px); } }
+.nb-pop .nb-q { gap: 8px 16px; }
+.nb-pop .nb-q legend { font-size: 13px; }
+.nb-pop .nb-groups { gap: 0; }
+.nb-pop .nb-g { min-height: 40px; padding: 8px; border-color: transparent; border-radius: 6px; }
+.nb-pop .nb-g:has(input:checked) { border-color: transparent; background: none; }
+.nb-pop-ok { justify-self: end; margin-top: 4px; }
+@media (hover: hover) and (pointer: fine) { .nb-pop .nb-g:hover { background: var(--raised); } }
+
+/* 4 Med forhåndsvisning: the choices on the left, the newsletter they make on the right. */
+.nb-two { display: grid; grid-template-columns: minmax(0, 440px) minmax(0, 1fr); gap: 40px; align-items: start; }
+.nb-two .nb-q[data-look="list"] { max-width: none; }
+.nb-two .nb-g { min-height: 44px; padding-block: 9px; }
+.nb-prev { position: sticky; top: 0; display: grid; gap: 10px; min-width: 0; max-width: 560px; }
+.nb-prev-h { display: flex; justify-content: space-between; align-items: baseline; margin: 0; font-size: 12px; line-height: 16px; font-weight: 500; letter-spacing: 0.04em; text-transform: uppercase; color: var(--ink-3); }
+.nb-prev-h span { letter-spacing: 0; text-transform: none; }
+.nb-mail { display: grid; gap: 14px; padding: 20px 22px; border-radius: var(--r-card); background: var(--surface); box-shadow: 0 0 0 1px rgb(16 24 40 / 0.07), 0 1px 2px rgb(16 24 40 / 0.05), 0 6px 16px -8px rgb(16 24 40 / 0.12); }
+.nb-mail p { margin: 0; }
+.nb-mail-to { padding-bottom: 12px; border-bottom: 1px solid var(--line); font-size: 12px; line-height: 16px; color: var(--ink-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nb-mail-body { white-space: pre-line; color: var(--ink-2); max-width: 60ch; }
+.nb-mail h4 { margin: 0 0 6px; font-size: 14px; line-height: 20px; font-weight: 600; }
+.nb-mail ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.nb-mail li { display: grid; grid-template-columns: 36px minmax(0, 1fr); gap: 8px; color: var(--ink-2); }
+.nb-m { font-size: 12px; color: var(--ink-3); }
+.nb-mail-none { color: var(--ink-3); }
+
+@media (max-width: 1100px) {
+  .nb-two { grid-template-columns: minmax(0, 1fr); gap: 28px; }
+  .nb-prev { position: static; }
+}
+@media (max-width: 640px) {
+  .nb-set { grid-template-columns: minmax(0, 1fr); }
+  .nb-seg { display: grid; grid-template-columns: repeat(2, 1fr); justify-self: stretch; }
+  .nb-q { grid-template-columns: minmax(0, 1fr); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nb-seg label, .nb-seg span, .nb-box, .nb-box svg, .nb-chev { transition: none; }
+  .nb-pop { animation: none; }
+}
+
+/* ---- Kvartaler (?q=): the four quarters ahead as cells, each with what it holds. ---- */
+.nb-qs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; max-width: 720px; }
+.nb-qc { position: relative; display: grid; gap: 2px; align-content: start; min-height: 76px; padding: 10px 14px 12px; border: 1px solid var(--line); border-radius: var(--r-field); background: var(--field); cursor: pointer; transition: border-color 140ms, background-color 140ms; }
+.nb-qc b { font-size: 16px; line-height: 22px; font-weight: 600; letter-spacing: -0.01em; }
+.nb-qc-m { font-size: 12px; line-height: 16px; color: var(--ink-3); white-space: nowrap; }
+.nb-qc-n { margin-top: 6px; font-size: 12px; line-height: 16px; font-weight: 500; color: var(--ink-2); }
+.nb-qc-n[data-none] { font-weight: 400; color: var(--ink-3); }
+.nb-qc[data-on] { border-color: var(--accent); background: var(--accent-soft); }
+.nb-qc[data-on] b { color: var(--accent); }
+.nb-qc:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; z-index: 1; }
+@media (hover: hover) and (pointer: fine) { .nb-qc:not([data-on]):hover { border-color: var(--line-2); } }
+/* Flere kvartaler: each cell carries a tick, since any of them can be on. */
+.nb-qs[data-mode="many"] .nb-qc::after { content: ""; position: absolute; top: 12px; right: 12px; width: 16px; height: 16px; border-radius: 4px; border: 1.5px solid var(--line-2); }
+.nb-qs[data-mode="many"] .nb-qc[data-on]::after { border-color: var(--accent); background: var(--accent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 8.4l3.2 3.2L13 5' fill='none' stroke='%23fff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 12px no-repeat; }
+/* Til og med, and Tidslinje: the cells join into one track that fills from the left to the chosen end. */
+.nb-qs:is([data-mode="through"], [data-mode="line"]) { gap: 0; }
+.nb-qs:is([data-mode="through"], [data-mode="line"]) .nb-qc { border-radius: 0; margin-left: -1px; }
+.nb-qs:is([data-mode="through"], [data-mode="line"]) .nb-qc:first-child { margin-left: 0; border-radius: var(--r-field) 0 0 var(--r-field); }
+.nb-qs:is([data-mode="through"], [data-mode="line"]) .nb-qc:last-child { border-radius: 0 var(--r-field) var(--r-field) 0; }
+.nb-qs:is([data-mode="through"], [data-mode="line"]) .nb-qc[data-on] { z-index: 1; }
+.nb-qs:is([data-mode="through"], [data-mode="line"]) .nb-qc[data-end]::before { content: "til og med"; position: absolute; top: 13px; right: 12px; font-size: 11px; line-height: 16px; color: var(--accent); }
+/* Tidslinje: a bar per month, as tall as what is new in it. */
+.nb-bars { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; align-items: end; height: 52px; margin-top: 8px; }
+.nb-bars span { display: grid; gap: 3px; justify-items: stretch; text-align: center; font-size: 10px; line-height: 12px; color: var(--ink-3); }
+.nb-bars i { display: block; height: calc(3px + var(--c) * 11px); max-height: 36px; border-radius: 3px; background: var(--line-2); transition: height 200ms var(--ease), background-color 140ms; }
+.nb-qc[data-on] .nb-bars i { background: var(--accent); }
+.nb-set + .nb-q { max-width: 720px; }
+@media (max-width: 640px) {
+  .nb-qs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .nb-qs:is([data-mode="through"], [data-mode="line"]) { gap: 8px; }
+  .nb-qs:is([data-mode="through"], [data-mode="line"]) .nb-qc, .nb-qs:is([data-mode="through"], [data-mode="line"]) .nb-qc:first-child, .nb-qs:is([data-mode="through"], [data-mode="line"]) .nb-qc:last-child { margin-left: 0; border-radius: var(--r-field); }
+}
+@media (prefers-reduced-motion: reduce) { .nb-qc, .nb-bars i { transition: none; } }

@@ -8,7 +8,7 @@
 
     @* The side menu already names the page and marks it current, so the title
        is here for a screen reader and gives its height to the panes. *@
-    <h1 class="sr-only">Kladde</h1>
+    <h1 class="sr-only">@Heading</h1>
 
     <div class="split" @ref="split">
 
@@ -19,7 +19,7 @@
                how much, never which — and a new draft starts with all three done,
                so it nearly always said 100%. One blue for done: colour here means
                state, and a colour per step would mean nothing. *@
-            <nav class="steps-bar" aria-label="Trin i udsendelsen">
+            <nav class="steps-bar" aria-label="Trin i udsendelsen" style="--steps: @Content.Tasks.Length">
                 @foreach (var t in Content.Tasks)
                 {
                     var task = t;
@@ -79,7 +79,7 @@
                         @if (Next is null)
                         {
                             @Icons.Send
-                            <text>Send mail</text>
+                            <text>@SendLabel</text>
                         }
                         else
                         {
@@ -106,6 +106,11 @@
 </div>
 
 @code {
+    /// The page's name for a screen reader, and what its last button says.
+    /// The newsletter's page is this one under another name.
+    [Parameter] public string Heading { get; set; } = "Kladde";
+    [Parameter] public string SendLabel { get; set; } = "Send mail";
+
     private Fields? fields;
     private string? justSaved;
 

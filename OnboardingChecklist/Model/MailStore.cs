@@ -37,11 +37,11 @@ public class MailStore
     public string? DraftRef => mails.FirstOrDefault(m => m.Status == MailStatus.Draft)?.Ref;
 
     /// A new send-out in place of the draft, if there was one: one draft, one row.
-    public void StartDraft()
+    public void StartDraft(bool newsletter = false)
     {
         mails.RemoveAll(m => m.Status == MailStatus.Draft);
         mails.Insert(0, new Mail(NextRef(), "", "", MailStatus.Draft, "—", [], [], []));
-        draft.StartOver();
+        draft.StartOver(newsletter);
         Changed?.Invoke();
     }
 
@@ -61,6 +61,7 @@ public class MailStore
         var reference = DraftRef ?? NextRef();
         mails.RemoveAll(m => m.Status == MailStatus.Draft);
         var mail = draft.ToMail(reference, DateTime.Now.ToString("yyyy-MM-dd"));
+        Newsletter.Keep(reference);
         Add(mail);
         draft.Reset();
         return mail;

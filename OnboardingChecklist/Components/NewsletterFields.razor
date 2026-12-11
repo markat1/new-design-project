@@ -1,0 +1,116 @@
+@inject MailDraft S
+
+@* The newsletter's own step: up to which quarter, and which product groups.
+   Both show what they would bring before they are chosen, and the list under
+   them is the answer — the news that is left is the news that is sent. *@
+
+<fieldset class="nb-q">
+    <legend>Kvartaler</legend>
+    <span class="nb-q-s">Til og med det, du vælger</span>
+
+    @* One track, not four ticks: press the last quarter that is with, and it
+       fills from the first. A period with a hole in it cannot be made. *@
+    <div class="nb-qs">
+        @for (var q = 0; q < Newsletter.Quarters; q++)
+        {
+            var quarter = q;
+            var n = Newsletter.InQuarter(quarter);
+            <label class="nb-qc" data-on="@(quarter <= Newsletter.End ? "" : null)" data-end="@(quarter == Newsletter.End ? "" : null)">
+                <input type="radio" class="sr-only" name="nb-quarter" checked="@(quarter == Newsletter.End)"
+                       aria-label="Til og med @Newsletter.Name(quarter), @Newsletter.MonthsOf(quarter)"
+                       @onchange="() => Set(() => Newsletter.End = quarter)" />
+                <b>@Newsletter.Name(quarter)</b>
+                <span class="nb-qc-m">@Newsletter.MonthsOf(quarter)</span>
+                <span class="nb-qc-n" data-none="@(n == 0 ? "" : null)">@(n == 0 ? "Intet nyt" : Newsletter.Tally(n))</span>
+            </label>
+        }
+    </div>
+</fieldset>
+
+<fieldset class="nb-q">
+    <legend>Produktgrupper</legend>
+    <span class="nb-tools">
+        <button type="button" disabled="@(Newsletter.Count == Newsletter.Groups.Length)" @onclick="() => Set(() => Newsletter.All(true))">Vælg alle</button>
+        <button type="button" disabled="@(Newsletter.Count == 0)" @onclick="() => Set(() => Newsletter.All(false))">Ryd</button>
+    </span>
+
+    @* The list cards of step 1, so a choice looks like a choice did a step ago. *@
+    <div class="grp-cards">
+        @foreach (var g in Newsletter.Groups)
+        {
+            var group = g;
+            var on = Newsletter.Has(group);
+            var n = Newsletter.In(group);
+            <button type="button" class="grp-card" aria-pressed="@(on ? "true" : "false")" data-autofocus="@(group == Newsletter.Groups[0] ? "" : null)"
+                    @onclick="() => Set(() => Newsletter.Toggle(group))">
+                <span class="grp-card-n">
+                    <span class="grp-card-tick" aria-hidden="true">@if (on) { @Icons.TickSm }</span>
+                    <span class="grp-card-name">@group</span>
+                </span>
+                <span class="grp-card-s">@(n == 0 ? $"Intet nyt i {Newsletter.Span}" : Newsletter.Tally(n))</span>
+            </button>
+        }
+    </div>
+
+    @* Right under the cards it is about. *@
+    @if (Error is not null)
+    {
+        <p class="f-err">@Icons.Warn @Error</p>
+    }
+</fieldset>
+
+@{ var shown = Newsletter.Shown; }
+<p class="pick-count" aria-live="polite">
+    <span>@Newsletter.Tally(shown.Length) kommer med</span>
+    <span class="pick-count-s">@Newsletter.Span · @Newsletter.Count af @Newsletter.Groups.Length grupper</span>
+</p>
+
+@if (shown.Length == 0)
+{
+    @* Not an error: the question is still open, or the answer is honestly
+       nothing. Either way it says what to do about it. *@
+    <p class="pick-none-yet">
+        @(Newsletter.Count == 0
+            ? "Ingen produktgruppe valgt endnu. Vælg en ovenfor, så står nyhederne her."
+            : $"De valgte grupper har intet nyt i {Newsletter.Span}. Tag et kvartal mere med, eller vælg en anden gruppe.")
+    </p>
+}
+else
+{
+    <table class="pick-t nb-t">
+        <thead>
+            <tr>
+                <th scope="col" class="nb-t-q">Kvartal</th>
+                <th scope="col" class="nb-t-g">Produktgruppe</th>
+                <th scope="col">Nyhed</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var item in shown)
+            {
+                <tr @key="item.Text">
+                    <td class="nb-t-q">@Newsletter.Name(item.Quarter)</td>
+                    <td class="nb-t-g">@item.Group</td>
+                    <td class="pick-t-name" title="@item.Text">@item.Text</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+<p class="f-help">Alle modtagere får de samme nyheder. Prislisten er stadig kundens egen.</p>
+
+@code {
+    /// What "Gem og fortsæt" said was missing, if it said anything.
+    [Parameter] public string? Error { get; set; }
+
+    /// A choice changed: the error it may have answered goes, and the side
+    /// menu, the preview and the form around this (which shows the error) hear about it.
+    private void Set(Action change)
+    {
+        change();
+        S.Errors.Remove(Newsletter.StepKey);
+        S.NotifyChanged();
+    }
+
+}

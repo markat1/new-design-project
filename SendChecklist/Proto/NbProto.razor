@@ -1,0 +1,456 @@
+@page "/proto/nyhedsbrev"
+@implements IAsyncDisposable
+@inject Checklist C
+@inject NavigationManager Nav
+@inject IJSRuntime JS
+
+@* PROTO nyhedsbrev: the Trinliste page for a newsletter. The same steps as a
+   price send-out, plus two choices: which product groups, and how far ahead.
+   ?n= puts four places for those choices behind the picker. The upload, list
+   and message steps are the real ones (StepBody). Throwaway: this file and
+   css/proto-nyhed.css go when one is chosen. Groups and news are made up. *@
+<link rel="stylesheet" href="css/proto-picker.css" />
+<link rel="stylesheet" href="css/proto-nyhed.css?v=1796939353" />
+@{
+    var steps = Steps;
+    var at = Array.FindIndex(steps, d => d.Key == key);
+    var s = steps[at];
+    var all = C.Recipients();
+    var max = steps.Select((d, i) => reached.Contains(d.Key) ? i : 0).Max();
+    var shared = Checklist.IndexOf(key);
+}
+<div class="ck-root v2 nb" data-n="@V">
+    <nav class="v2-rail" aria-label="Trin">
+        <a class="v2-back" href="lister">← Lister</a>
+        <p class="v2-brand">Nyt nyhedsbrev</p>
+        <ol class="v2-steps">
+            @for (var i = 0; i < steps.Length; i++)
+            {
+                var n = i;
+                var done = (n < max || sent) && n != at;
+                <li>
+                    <button type="button" class="v2-step" disabled="@(n > max || sent)"
+                            data-done="@(done ? "" : null)" aria-current="@(n == at ? "step" : null)"
+                            @onclick="() => Go(steps[n].Key)">
+                        <span class="v2-n" aria-hidden="true">@if (done) { @Icons.Tick } else { @(n + 1) }</span>
+                        <span class="v2-l">@steps[n].Label</span>
+                        <span class="v2-s">@Summary(steps[n].Key, n <= max)</span>
+                    </button>
+                </li>
+            }
+        </ol>
+        <p class="v2-tally" aria-live="polite">
+            <span class="v2-tally-n num">@all.Count</span>
+            <span>@(all.Count == 1 ? "modtager" : "modtagere") · @News @(News == 1 ? "nyhed" : "nyheder")</span>
+        </p>
+    </nav>
+    <section class="v2-main" aria-labelledby="ck-h" data-fill="@(key == "upload" ? "" : null)" data-full="@(key == "upload" && C.FileName is not null ? "" : null)">
+        <div class="v2-scroll">
+            <div class="ck-step v2-inner" @key="key">
+                <div class="v2-head">
+                    <p class="v2-pos">Trin @(at + 1) af @steps.Length</p>
+                    <h2 class="ck-h" id="ck-h" tabindex="-1">@(sent ? "Sendt" : s.Title)</h2>
+                    <p class="ck-sub">@(sent ? "Nyhedsbrevet er på vej ud." : s.Sub)</p>
+                </div>
+                <div class="ck-body">
+                    @switch (key)
+                    {
+                        case "indhold" when V == 4:
+                            <div class="nb-two">
+                                <div class="nb-stack">@Quarters @GroupsPick("list")</div>
+                                @Preview
+                            </div>
+                            break;
+                        case "indhold":
+                            <div class="nb-stack">@Quarters @GroupsPick("grid")</div>
+                            break;
+                        case "grupper":
+                            @GroupsPick("list")
+                            break;
+                        case "periode":
+                            @Quarters
+                            break;
+                        case "message":
+                            @if (V == 3)
+                            {
+                                @* PROTO nyhedsbrev 3: no step of their own; the two choices are fields above the subject. *@
+                                <div class="nb-set">
+                                    <div class="ck-field nb-dd-f">
+                                        <span class="ck-label" id="nb-g-l">Produktgrupper</span>
+                                        <button type="button" class="ck-input nb-dd" aria-haspopup="true" aria-expanded="@(open ? "true" : "false")" aria-labelledby="nb-g-l nb-g-v"
+                                                aria-invalid="@(err is not null ? "true" : null)" @onclick="() => open = !open" @onkeydown="Esc">
+                                            <span id="nb-g-v" data-none="@(chosen.Count == 0)">@GroupsText()</span>@Chev
+                                        </button>
+                                        @if (open)
+                                        {
+                                            <div class="nb-scrim" @onclick="() => open = false"></div>
+                                            <div class="nb-pop" @onkeydown="Esc">
+                                                @GroupsPick("menu")
+                                            </div>
+                                        }
+                                    </div>
+                                </div>
+                                @Quarters
+                                <p class="ck-hint num">@(chosen.Count == 0 ? "Uden en produktgruppe er der ingen nyheder at sende." : $"{News} {(News == 1 ? "nyhed" : "nyheder")} fra {chosen.Count} {(chosen.Count == 1 ? "gruppe" : "grupper")} kommer med under beskeden.")</p>
+                            }
+                            <StepBody Index="shared" />
+                            break;
+                        case "done":
+                            @if (sent)
+                            {
+                                <p class="ck-sent" role="status">@Icons.Tick Sendt til @all.Count modtagere hos @C.Customers kunder.</p>
+                            }
+                            <dl class="ck-summary">
+                                <div><dt>Modtagere</dt><dd>@all.Count hos @C.Customers kunder</dd></div>
+                                <div><dt>Fra liste</dt><dd>@(C.List is null ? "Ingen" : $"{C.List} · {C.ListPeople.Length}")</dd></div>
+                                <div><dt>Fra fil</dt><dd>@(C.FileName is null ? "Ingen fil" : $"{C.FileOk} fra {C.FileName}")</dd></div>
+                                <div><dt>Produktgrupper</dt><dd>@(chosen.Count == 0 ? "Ingen valgt" : string.Join(", ", Groups.Where(chosen.Contains)))</dd></div>
+                                <div><dt>Tidshorisont</dt><dd class="num">@Hz() · @Range()</dd></div>
+                                <div><dt>Nyheder</dt><dd class="num">@News</dd></div>
+                                <div><dt>Emne</dt><dd>@C.Subject</dd></div>
+                            </dl>
+                            break;
+                        default:
+                            <StepBody Index="shared" />
+                            break;
+                    }
+                </div>
+                @if (err is not null)
+                {
+                    <p class="ck-err" id="nb-err" role="alert">@Icons.Warn @err</p>
+                }
+            </div>
+        </div>
+        <div class="v2-bar"><div class="v2-inner">
+            <div class="ck-actions">
+                <button type="button" class="ck-btn ck-ghost" disabled="@(at == 0 || sent)" @onclick="() => Go(steps[at - 1].Key)">Tilbage</button>
+                @if (sent)
+                {
+                    <button type="button" class="ck-btn ck-primary" @onclick="Replay">Start forfra</button>
+                }
+                else if (at == steps.Length - 1)
+                {
+                    <button type="button" class="ck-btn ck-primary" @onclick="Send">Send nyhedsbrevet til @all.Count</button>
+                }
+                else
+                {
+                    <button type="button" class="ck-btn ck-primary" disabled="@(C.Reading is not null)" @onclick="Next">@(key == "upload" && C.FileName is null ? "Fortsæt uden fil" : "Fortsæt")</button>
+                }
+            </div>
+        </div></div>
+    </section>
+    <nav class="proto-picker" aria-label="Prototype variants">
+        <span class="proto-picker-highlight" aria-hidden="true"></span>
+        @for (var i = 1; i <= Tabs.Length; i++)
+        {
+            var k = i;
+            <button type="button" class="proto-picker-item" data-active="@(k == Qv)" aria-current="@(k == Qv ? "true" : null)" @onclick="() => Pick(k)">@Tabs[k - 1]</button>
+        }
+        <span class="proto-picker-divider" aria-hidden="true"></span>
+        <button type="button" class="proto-picker-item proto-picker-replay" aria-label="Replay animation (R)" @onclick="Replay">↻</button>
+    </nav>
+</div>
+
+@code {
+    private record Def(string Key, string Label, string Title, string Sub);
+
+    [SupplyParameterFromQuery(Name = "n")] public int? Nq { get; set; }
+    // Round two: the picker is on the quarters. The four places (Eget trin, To trin, I beskeden, Med forhåndsvisning) are still reachable by ?n=.
+    private static readonly string[] Tabs = ["Ét kvartal", "Til og med", "Flere kvartaler", "Tidslinje"];
+    private int V => Math.Clamp(Nq ?? 1, 1, 4);
+
+    private static Def Shared(string key, string? sub = null)
+    {
+        var d = Checklist.Steps[Checklist.IndexOf(key)];
+        return new(d.Key, d.Label, d.Title, sub ?? d.Sub);
+    }
+    private static readonly Def Upload = Shared("upload"), List = Shared("list", "Valgfrit. Står en person både i filen og på listen, får de kun ét nyhedsbrev."),
+        Message = Shared("message", "Teksten står øverst i nyhedsbrevet. {navn} og {firma} bliver udfyldt pr. modtager."),
+        Done = Shared("done"),
+        Indhold = new("indhold", "Indhold", "Hvad skal nyhedsbrevet handle om?", "Vælg produktgrupper, og hvilke kvartaler brevet skal dække. Alle modtagere får de samme nyheder."),
+        Grupper = new("grupper", "Produktgrupper", "Hvilke produktgrupper?", "Nyhedsbrevet får et afsnit pr. gruppe."),
+        Periode = new("periode", "Tidshorisont", "Hvilke kvartaler?", "Nyheder, der falder i de valgte kvartaler, kommer med.");
+    private Def[] Steps => V switch
+    {
+        2 => [Upload, List, Grupper, Periode, Message, Done],
+        3 => [Upload, List, Message with { Label = "Indhold og besked", Title = "Hvad skal der med, og hvad skal der stå?" }, Done],
+        _ => [Upload, List, Indhold, Message, Done],
+    };
+
+    // ---- made-up data: eight product groups and what is new in each, by months from now ----
+    private static readonly string[] Groups = ["Lejehuse", "Koblingsflanger", "Kugleventiler", "Montagebeslag", "Pakningssæt", "Afstandsringe", "Pumpehuse", "Filtre"];
+    private static readonly (string Group, int Month, string Text)[] Items =
+    [
+        ("Lejehuse", 0, "Ny 2/3-delt serie er på lager"), ("Lejehuse", 1, "Prisen på højre montering justeres"), ("Lejehuse", 4, "2-delt, ældre type, udgår"), ("Lejehuse", 8, "Ny leverandør fra sommeren"),
+        ("Koblingsflanger", 0, "Serie M udvidet med to størrelser"), ("Koblingsflanger", 2, "Kortere leveringstid på standard"), ("Koblingsflanger", 7, "Drejet udførelse i rustfri"),
+        ("Kugleventiler", 1, "3-vejs med håndtag i rustfri"), ("Kugleventiler", 5, "Forstærket 2-vejs får nyt varenummer"),
+        ("Montagebeslag", 0, "Galvaniseret vinkel i ny emballage"), ("Montagebeslag", 3, "Mængderabat fra 50 stk."), ("Montagebeslag", 10, "Nederste del leveres samlet"),
+        ("Pakningssæt", 2, "Type B og C samles i ét sæt"), ("Pakningssæt", 6, "Nyt materiale tåler højere tryk"),
+        ("Afstandsringe", 0, "50 mm stiger i pris"), ("Afstandsringe", 9, "60 mm kommer i sortimentet"),
+        ("Pumpehuse", 4, "Komplet hus med pakninger"),
+        ("Filtre", 11, "Ny filterserie ventes"),
+    ];
+    private static readonly string[] MonthNames = ["jan.", "feb.", "mar.", "apr.", "maj", "jun.", "jul.", "aug.", "sep.", "okt.", "nov.", "dec."];
+
+    private readonly HashSet<string> chosen = [];
+    private readonly HashSet<string> reached = [];
+    private string key = "indhold";
+    private string? err;
+    private bool sent, open;
+    private int lastV;
+
+    // The horizon is counted in quarters: the four that follow the one we are in.
+    private static readonly DateTime Q0 = new DateTime(DateTime.Today.Year, (DateTime.Today.Month - 1) / 3 * 3 + 1, 1).AddMonths(3);
+    private static DateTime QStart(int i) => Q0.AddMonths(3 * i);
+    private static string QName(int i) => $"Q{(QStart(i).Month - 1) / 3 + 1}";
+    private static string QMonths(int i) => $"{MonthNames[QStart(i).Month - 1]}–{MonthNames[QStart(i).AddMonths(2).Month - 1]}";
+    private readonly SortedSet<int> sel = [0];
+    /// "Q1–Q3 2027", "Q1, Q3 2027", or with the year on each when they span two.
+    private string Hz()
+    {
+        if (sel.Count == 0) return "Intet kvartal";
+        var oneYear = QStart(sel.Min).Year == QStart(sel.Max).Year;
+        string N(int i) => oneYear ? QName(i) : $"{QName(i)} {QStart(i).Year}";
+        var run = sel.Max - sel.Min + 1 == sel.Count;
+        var t = sel.Count == 1 ? N(sel.Min) : run ? $"{N(sel.Min)}–{N(sel.Max)}" : string.Join(", ", sel.Select(N));
+        return oneYear ? $"{t} {QStart(sel.Min).Year}" : t;
+    }
+    private string Range() => sel.Count == 0 ? "ingen periode" : $"{MonthNames[QStart(sel.Min).Month - 1]} {QStart(sel.Min).Year} – {MonthNames[QStart(sel.Max).AddMonths(2).Month - 1]} {QStart(sel.Max).Year}";
+    private int NewsQ(int i) => Items.Count(x => x.Month / 3 == i && chosen.Contains(x.Group));
+    private int News => Items.Count(x => sel.Contains(x.Month / 3) && chosen.Contains(x.Group));
+    private int InGroup(string g) => Items.Count(x => sel.Contains(x.Month / 3) && x.Group == g);
+
+    // PROTO kvartaler: ?q= is how the quarters are chosen (the picker). ?n= is still where the choices live.
+    [SupplyParameterFromQuery(Name = "q")] public int? Qq { get; set; }
+    private int Qv => Math.Clamp(Qq ?? 1, 1, 4);
+    private bool Through => Qv is 2 or 4;
+    private void PickQ(int i)
+    {
+        if (Qv == 3) { if (!sel.Remove(i)) sel.Add(i); }
+        else { sel.Clear(); for (var k = Through ? 0 : i; k <= i; k++) sel.Add(k); }
+        err = null;
+    }
+    // A way of choosing that cannot hold what is chosen keeps as much of it as it can.
+    private void Fit()
+    {
+        if (Qv == 3 || sel.Count == 0) { if (sel.Count == 0 && Qv != 3) sel.Add(0); return; }
+        var end = sel.Max; sel.Clear();
+        for (var k = Through ? 0 : end; k <= end; k++) sel.Add(k);
+    }
+
+    private string GroupsText()
+    {
+        var names = Groups.Where(chosen.Contains).ToList();
+        return names.Count switch { 0 => "Vælg produktgrupper", <= 2 => string.Join(", ", names), _ => $"{names[0]}, {names[1]} +{names.Count - 2}" };
+    }
+
+    private string Summary(string k, bool isReached) => k switch
+    {
+        "upload" => C.FileName is not null ? $"{C.FileOk} fra {C.FileName}" : isReached && key != k ? "Ingen fil" : "Excel eller PDF",
+        "list" => C.List ?? (isReached ? "Ingen liste" : "Valgfrit"),
+        "indhold" => !isReached ? "Produktgrupper og periode" : chosen.Count == 0 ? "Ingen grupper valgt" : $"{chosen.Count} {(chosen.Count == 1 ? "gruppe" : "grupper")} · {Hz()}",
+        "grupper" => !isReached ? "Hvad brevet handler om" : chosen.Count == 0 ? "Ingen valgt" : GroupsText(),
+        "periode" => isReached ? Hz() : "Hvilke kvartaler",
+        "message" when V == 3 && isReached => chosen.Count == 0 ? "Ingen grupper valgt" : $"{chosen.Count} {(chosen.Count == 1 ? "gruppe" : "grupper")} · {Hz()}",
+        "message" => !isReached ? "Emne og tekst" : C.Subject.Trim().Length > 0 ? C.Subject : "Mangler emne",
+        _ => sent ? "Sendt" : "Se det igennem og send",
+    };
+
+    // ---- the pieces ----
+    private static readonly MarkupString Chev = new("""<svg class="nb-chev" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 6 8 10.5 12.5 6"/></svg>""");
+
+    // The four quarters ahead, each with what it holds for the chosen groups.
+    // One, up to and including one, any of them, or the same with the months drawn.
+    private RenderFragment Quarters => __builder =>
+    {
+        <fieldset class="nb-q">
+            <legend>Tidshorisont</legend>
+            <div class="nb-qs" data-mode="@(Qv switch { 1 => "one", 3 => "many", 4 => "line", _ => "through" })">
+                @for (var q = 0; q < 4; q++)
+                {
+                    var i = q;
+                    var n = NewsQ(i);
+                    <label class="nb-qc" data-on="@sel.Contains(i)" data-end="@(sel.Count > 0 && sel.Max == i)" @key="i">
+                        @if (Qv == 3)
+                        {
+                            <input type="checkbox" class="ck-vh" checked="@sel.Contains(i)" @onchange="() => PickQ(i)" />
+                        }
+                        else
+                        {
+                            <input type="radio" class="ck-vh" name="nb-qr" checked="@(sel.Count > 0 && sel.Max == i)" @onchange="() => PickQ(i)" aria-label="@(Through ? $"Til og med {QName(i)} {QStart(i).Year}" : null)" />
+                        }
+                        <b class="num">@QName(i)</b>
+                        <span class="nb-qc-m">@QMonths(i) @QStart(i).Year</span>
+                        @if (Qv == 4)
+                        {
+                            <span class="nb-bars" aria-hidden="true">
+                                @for (var m = 0; m < 3; m++)
+                                {
+                                    var mo = i * 3 + m;
+                                    var c = Items.Count(x => x.Month == mo && chosen.Contains(x.Group));
+                                    <span style="--c:@c"><i></i>@MonthNames[QStart(i).AddMonths(m).Month - 1][..1].ToUpperInvariant()</span>
+                                }
+                            </span>
+                        }
+                        <span class="nb-qc-n num" data-none="@(n == 0)">@(n == 0 ? "Intet nyt" : n == 1 ? "1 nyhed" : $"{n} nyheder")</span>
+                    </label>
+                }
+            </div>
+            <p class="nb-q-s num">@(sel.Count == 0 ? "Vælg mindst ét kvartal." : $"{Hz()} · {Range()} · {News} {(News == 1 ? "nyhed" : "nyheder")} i de valgte grupper")</p>
+        </fieldset>
+    };
+
+    // The groups as ticks: a grid of cards, a column like the marketing lists, or tight rows in a menu.
+    private RenderFragment GroupsPick(string look) => __builder =>
+    {
+        <fieldset class="nb-q" data-look="@look">
+            <legend class="@(look == "list" && V == 2 ? "ck-vh" : null)">Produktgrupper</legend>
+            <p class="nb-tools num">
+                <span>@chosen.Count af @Groups.Length valgt</span>
+                <button type="button" @onclick="() => { foreach (var g in Groups) chosen.Add(g); err = null; }" disabled="@(chosen.Count == Groups.Length)">Vælg alle</button>
+                <button type="button" @onclick="() => chosen.Clear()" disabled="@(chosen.Count == 0)">Ryd</button>
+            </p>
+            <div class="nb-groups">
+                @foreach (var g in Groups)
+                {
+                    var name = g;
+                    var n = InGroup(name);
+                    <label class="ck-option nb-g" @key="name">
+                        <input type="checkbox" class="ck-vh" checked="@chosen.Contains(name)" @onchange="() => { if (!chosen.Remove(name)) chosen.Add(name); err = null; }" />
+                        <span class="nb-box" aria-hidden="true">@Icons.Tick</span>
+                        <span class="ck-option-t">@name</span>
+                        <span class="nb-g-n num" data-none="@(n == 0)">@(n == 0 ? "Intet nyt" : n == 1 ? "1 nyhed" : $"{n} nyheder")</span>
+                    </label>
+                }
+            </div>
+            @if (look == "menu")
+            {
+                <button type="button" class="ck-btn ck-primary ck-small nb-pop-ok" @onclick="() => open = false">Færdig</button>
+            }
+        </fieldset>
+    };
+
+    // The newsletter as the first recipient gets it: the message, then a section per group.
+    private RenderFragment Preview => __builder =>
+    {
+        var to = C.Recipients().FirstOrDefault();
+        var picked = Groups.Where(chosen.Contains).ToList();
+        <aside class="nb-prev" aria-label="Forhåndsvisning af nyhedsbrevet" aria-live="polite">
+            <p class="nb-prev-h">Forhåndsvisning<span class="num">@News @(News == 1 ? "nyhed" : "nyheder")</span></p>
+            <div class="nb-mail">
+                <p class="nb-mail-to">Til @(to?.Name ?? "første modtager") · @C.Subject</p>
+                <p class="nb-mail-body">@(to is null ? C.Body : C.Fill(to))</p>
+                @if (picked.Count == 0)
+                {
+                    <p class="nb-mail-none">Vælg en produktgruppe for at se, hvad der kommer med.</p>
+                }
+                @foreach (var g in picked)
+                {
+                    var items = Items.Where(i => i.Group == g && sel.Contains(i.Month / 3)).ToList();
+                    <section @key="g">
+                        <h4>@g</h4>
+                        @if (items.Count == 0) { <p class="nb-mail-none">Intet nyt i @Hz().</p> }
+                        else
+                        {
+                            <ul>
+                                @foreach (var i in items) { <li><span class="nb-m">@MonthNames[Q0.AddMonths(i.Month).Month - 1]</span>@i.Text</li> }
+                            </ul>
+                        }
+                    </section>
+                }
+            </div>
+        </aside>
+    };
+
+    // ---- moving ----
+    private string? Problem(string k)
+    {
+        var needsGroups = k is "indhold" or "grupper" || (k == "message" && V == 3);
+        if (needsGroups && chosen.Count == 0) return "Vælg mindst én produktgruppe.";
+        if ((k is "indhold" or "periode" || (k == "message" && V == 3)) && sel.Count == 0) return "Vælg mindst ét kvartal.";
+        return null;
+    }
+
+    private async Task Enter(string k)
+    {
+        key = k; err = null; open = false; reached.Add(k);
+        var i = Checklist.IndexOf(k);
+        C.Error = null;
+        if (i >= 0) C.Step = i;
+        await JS.InvokeVoidAsync("ck.focusStep", ".v2-main");
+    }
+
+    private Task Go(string k) => sent ? Task.CompletedTask : Enter(k);
+
+    private async Task Next()
+    {
+        var i = Checklist.IndexOf(key);
+        err = Problem(key);
+        C.Error = i >= 0 ? C.Problem(i) : null;
+        if (err is not null || C.Error is not null) return;
+        var steps = Steps;
+        await Enter(steps[Array.FindIndex(steps, d => d.Key == key) + 1].Key);
+    }
+
+    private void Send()
+    {
+        err = chosen.Count == 0 ? "Vælg mindst én produktgruppe, før brevet sendes." : sel.Count == 0 ? "Vælg mindst ét kvartal, før brevet sendes." : C.Problem(Checklist.IndexOf("list")) ?? C.Problem(Checklist.IndexOf("message"));
+        if (err is null) sent = true;
+    }
+
+    private void Esc(KeyboardEventArgs e) { if (e.Key == "Escape") open = false; }
+
+    // The page opens on the new step, with a file and a list already in.
+    private void Start()
+    {
+        C.Reset();
+        C.FileName = Checklist.SampleXlsx; C.List = "Norden";
+        C.Subject = "Nyt fra os de næste måneder";
+        C.Body = "Hej {navn}\n\nHer er det nye inden for de produktgrupper, {firma} køber hos os.\n\nVenlig hilsen";
+        chosen.Clear(); chosen.Add("Lejehuse"); chosen.Add("Kugleventiler");
+        sel.Clear(); sel.Add(0); sel.Add(1); Fit(); sent = false; open = false; err = null;
+        reached.Clear(); key = "";
+        Land();
+    }
+
+    // A variant without the step you stood on puts you on its nearest one.
+    private void Land()
+    {
+        var steps = Steps;
+        // A switch of variant goes to the step the variants differ on.
+        if (lastV != V || !steps.Any(d => d.Key == key)) { key = V switch { 2 => "grupper", 3 => "message", _ => "indhold" }; err = null; sent = false; }
+        lastV = V;
+        foreach (var d in steps.TakeWhile(d => d.Key != key)) reached.Add(d.Key);
+        reached.Add(key);
+        var i = Checklist.IndexOf(key);
+        if (i >= 0) C.Step = i;
+    }
+
+    protected override void OnInitialized() { C.Changed += Redraw; Start(); }
+    protected override void OnParametersSet() { open = false; Fit(); Land(); }
+    private void Redraw() => InvokeAsync(StateHasChanged);
+
+    // ---- the picker ----
+    private IJSObjectReference? js;
+    private DotNetObjectReference<NbProto>? self;
+    private void Pick(int i) => Go(i);
+    [JSInvokable] public void Go(int i) { if (i >= 1 && i <= Tabs.Length && i != Qv) Nav.NavigateTo(Nav.GetUriWithQueryParameter("q", i), replace: true); }
+    [JSInvokable] public void Step(int by) => Go((Qv - 1 + by + Tabs.Length) % Tabs.Length + 1);
+    [JSInvokable] public void Replay() { Start(); StateHasChanged(); }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        js ??= await JS.InvokeAsync<IJSObjectReference>("import", "./js/proto-indkob.js");
+        if (self is null) { self = DotNetObjectReference.Create(this); await js.InvokeVoidAsync("picker", null, self, Tabs.Length); }
+        await js.InvokeVoidAsync("pickerMove");
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        C.Changed -= Redraw;
+        C.Reset();
+        self?.Dispose();
+        try { if (js is not null) { await js.InvokeVoidAsync("picker", null, null, 0); await js.DisposeAsync(); } }
+        catch (JSDisconnectedException) { }
+    }
+}

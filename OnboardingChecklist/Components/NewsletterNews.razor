@@ -1,0 +1,55 @@
+@* The news a newsletter carries, under its letter. On the draft it is what
+   the two choices leave right now; on a sent one it is what went out. A price
+   mail has none, and draws nothing. *@
+@if (Items is { } items)
+{
+    <section class="nb-news" aria-label="Nyheder i brevet">
+        <h3 class="nb-news-h">Nyt i @span<span>@Newsletter.Tally(items.Length)</span></h3>
+        @if (items.Length == 0)
+        {
+            <p class="nb-news-none">Ingen nyheder endnu — de vælges i trin 2.</p>
+        }
+        @foreach (var group in items.GroupBy(i => i.Group))
+        {
+            <div class="nb-news-g" @key="group.Key">
+                <h4>@group.Key</h4>
+                <ul>
+                    @foreach (var item in group)
+                    {
+                        <li><span class="nb-news-q">@Newsletter.Name(item.Quarter)</span>@item.Text</li>
+                    }
+                </ul>
+            </div>
+        }
+    </section>
+}
+
+@code {
+    /// The send-out's number, which is what a sent newsletter's news is kept under.
+    [Parameter, EditorRequired] public string Ref { get; set; } = "";
+
+    [Parameter] public bool Preview { get; set; }
+
+    /// The mail being shown. Not read: handing over an object makes this
+    /// redraw whenever the view around it does, which is when the choices changed.
+    [Parameter] public Mail? Of { get; set; }
+
+    private string span = "";
+
+    private Newsletter.Item[]? Items
+    {
+        get
+        {
+            if (Preview)
+            {
+                if (!Newsletter.Active) return null;
+                span = Newsletter.Span;
+                return Newsletter.Shown;
+            }
+
+            if (Newsletter.Kept(Ref) is not { } kept) return null;
+            span = kept.Span;
+            return kept.Items;
+        }
+    }
+}

@@ -206,11 +206,11 @@ export function picker(nav, ref, n) {
   window.addEventListener('resize', () => pickerMove(nav), { signal });
   document.addEventListener('keydown', e => {
     const t = e.target;
-    if ((t.tagName === 'INPUT' && t.type !== 'checkbox') || /^(TEXTAREA|SELECT)$/.test(t.tagName) || t.isContentEditable) return;
+    if ((t.tagName === 'INPUT' && !/^(checkbox|radio)$/.test(t.type)) || /^(TEXTAREA|SELECT)$/.test(t.tagName) || t.isContentEditable) return;
     if (e.metaKey || e.ctrlKey || e.altKey) return;
     const arrow = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
-    // The dividers use the arrows themselves.
-    if (arrow && t.closest?.('[role="separator"]')) return;
+    // The dividers use the arrows themselves, and so does a group of radios.
+    if (arrow && (t.closest?.('[role="separator"]') || t.type === 'radio')) return;
     const num = parseInt(e.key, 10);
     if (num >= 1 && num <= count) ref.invokeMethodAsync('Go', num);
     else if (arrow) ref.invokeMethodAsync('Step', arrow);

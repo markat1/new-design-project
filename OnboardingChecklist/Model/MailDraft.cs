@@ -18,9 +18,12 @@ public class MailDraft
     {
         if (letters.TryGetValue(lang, out var written)) return written;
 
-        var template = Templates.Get(lang);
+        var template = Start(lang);
         return letters[lang] = new Letter(lang, template.Subject, template.Body);
     }
+
+    /// The template a letter starts from: a newsletter has its own three.
+    private static Template Start(string lang) => Newsletter.Active ? Newsletter.Letter(lang) : Templates.Get(lang);
 
     public void Write(string lang, string? subject = null, string? body = null)
     {
@@ -32,7 +35,7 @@ public class MailDraft
     /// True once the letter differs from the template it started as, which is
     /// the only thing worth saying about it in a summary.
     public bool Edited(string lang) =>
-        letters.TryGetValue(lang, out var written) && written != new Letter(lang, Templates.Get(lang).Subject, Templates.Get(lang).Body);
+        letters.TryGetValue(lang, out var written) && written != new Letter(lang, Start(lang).Subject, Start(lang).Body);
 
     /// What the list of send-outs shows: the first language in play, because a
     /// send-out has one headline and three letters.
@@ -171,6 +174,7 @@ public class MailDraft
         // truth: there is a letter for everybody. It comes undone only if you
         // empty one.
         "template" => Langs.Length > 0 && Langs.All(l => LetterFor(l).Subject.Trim().Length > 0),
+        Newsletter.StepKey => Newsletter.Done,
         "send" => Picked.Count > 0 && AnyDestination,
         _ => false,
     };
@@ -191,6 +195,7 @@ public class MailDraft
             : Langs.Length == 1 ? $"{Templates.Name(Langs[0])}"
             : string.Join(" · ", Langs.Select(Templates.Name)),
         "send" => Picked.Count == 0 ? null : string.Join(" · ", Destinations),
+        Newsletter.StepKey => Newsletter.Summary,
         _ => null,
     };
 
@@ -222,6 +227,12 @@ public class MailDraft
         {
             // "danske", not "dansk": the adjective agrees with "skabelon" after "den".
             Errors["template"] = $"Den {Templates.Name(empty).ToLowerInvariant()}e skabelon mangler en emnelinje.";
+            return false;
+        }
+
+        if (key == Newsletter.StepKey && !Newsletter.Done)
+        {
+            Errors[Newsletter.StepKey] = Newsletter.Problem;
             return false;
         }
 
@@ -302,7 +313,8 @@ public class MailDraft
         lists.Count == 1 && lists[0].Name == MarketingGroup.Lists[0].Name
         && PicksFor(lists[0]).SetEquals(lists[0].People.Select(p => p.Email))
         && !letters.Keys.Any(Edited)
-        && ViaCrm && !SaveLocally && !CopyToMe;
+        && ViaCrm && !SaveLocally && !CopyToMe
+        && (!Newsletter.Active || Newsletter.Untouched);
 
     /// The draft's headline once it has one. Until then it is simply "Kladde":
     /// nothing is written about what is missing before anybody has filled it in.
@@ -347,9 +359,10 @@ public class MailDraft
 
     /// A new send-out in place of the old one, open on its first step. Called
     /// by the store, which swaps the draft's row at the same time.
-    public void StartOver()
+    public void StartOver(bool newsletter = false)
     {
         Reset();
+        Newsletter.Active = newsletter;
         Started = true;
         FocusNext = true;
         NotifyChanged();
@@ -358,6 +371,7 @@ public class MailDraft
     public void Reset()
     {
         Started = false;
+        Newsletter.Reset();
         letters.Clear();
         ViaCrm = true;
         SaveLocally = false;

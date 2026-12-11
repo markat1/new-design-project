@@ -1,0 +1,15 @@
+@* Nyhedsbrev — the draft's page when the draft is a newsletter.
+
+   It is the compose page, on purpose: a newsletter is a send-out with one
+   step more, so everything a price mail has (the steps across the top, the
+   preview beside them, the footer) is the same code, not a copy of it. What
+   differs is decided by the draft, not by the page:
+
+   - the steps        Content.Tasks      four, with "Indhold" after "Modtagere"
+   - the new step     NewsletterFields   product groups and quarters
+   - the news         NewsletterNews     under the letter in the preview
+   - the letters      Newsletter.Letter  its own three templates
+
+   The page says the two things only a page can: what it is called, and what
+   its last button sends. *@
+<NewMail Heading="Nyhedsbrev, kladde" SendLabel="Send nyhedsbrev" />
